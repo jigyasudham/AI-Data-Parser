@@ -100,9 +100,8 @@ export interface ExtractionConfig {
 
 export interface ProcessingResult {
   documentName: string;
-  xidReraNo: string; // Display name (computed: XID > Rera No > Row_N)
+  document_id: string; // Display name for this document (filename or record_id)
   record_id: string;
-  reraNo: string;
   status: "SUCCESS" | "ERROR" | "CORS_BLOCKED";
   extractedData: Record<string, any>;
   error?: string;
@@ -693,8 +692,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
     const jsonData = results.map(result => ({
       documentName: result.documentName,
       record_id: result.record_id || "",
-      reraNo: result.reraNo || "",
-      xidReraNo: result.xidReraNo,
+      document_id: result.document_id,
       status: result.status,
       extractedData: result.extractedData,
       extractedImages: result.extractedImages?.map(img => ({
@@ -813,14 +811,13 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
     }
 
     // Build CSV headers (add "Source Document" and "Extracted Images" columns)
-    const headers = ["Doc Name", "XID", "Rera No", "Source Document", "Status", ...columnKeys, "Extracted Images"];
+    const headers = ["Doc Name", "Document ID", "Source Document", "Status", ...columnKeys, "Extracted Images"];
 
     // Build CSV rows
     const rows = results.map((result) => {
       const row = [
         result.documentName,
         result.record_id || "",
-        result.reraNo || "",
         result.sourceDocument || "",
         result.status,
       ];
@@ -882,7 +879,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-foreground">LLM Data Extraction Panel</h1>
+            <h1 className="text-3xl font-bold text-foreground">AI Data Parser</h1>
             <p className="text-muted-foreground">
               Extract structured data from documents using AI with customizable schemas
             </p>
@@ -1527,7 +1524,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
                         <p className="mb-2 text-sm text-foreground">
                           <span className="font-semibold">Click to upload</span> or drag and drop
                         </p>
-                        <p className="text-xs text-muted-foreground">CSV, XLS, or XLSX file with link column (and optional record_id, rera_no columns)</p>
+                        <p className="text-xs text-muted-foreground">CSV, XLS, or XLSX file with link column (and optional record_id column)</p>
                       </div>
                       <Input
                         id="csvUpload"
@@ -1763,7 +1760,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
                   .map((result, idx) => (
                     <div key={idx} className="flex items-center justify-between gap-2 p-2 bg-background rounded border">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium">{result.xidReraNo}</p>
+                        <p className="text-sm font-medium">{result.document_id}</p>
                         <p className="text-xs font-mono text-muted-foreground truncate">{result.blockedUrl}</p>
                       </div>
                       <div className="flex gap-1 shrink-0">
@@ -1796,7 +1793,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
                 onClick={() => {
                   const urls = results
                     .filter((r) => r.status === "CORS_BLOCKED")
-                    .map((r) => `${r.xidReraNo}: ${r.blockedUrl}`)
+                    .map((r) => `${r.document_id}: ${r.blockedUrl}`)
                     .join('\n');
                   navigator.clipboard.writeText(urls)
                     .then(() => toast.success('All CORS-blocked URLs copied to clipboard'))
@@ -1838,7 +1835,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
                         className="w-full p-3 flex items-center justify-between hover:bg-muted/50 transition-colors"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="font-medium">{result.xidReraNo}</span>
+                          <span className="font-medium">{result.document_id}</span>
                           <span
                             className={`text-xs px-2 py-1 rounded ${
                               result.status === "SUCCESS"

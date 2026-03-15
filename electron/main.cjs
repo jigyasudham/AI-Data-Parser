@@ -42,7 +42,7 @@ function createWindow() {
     height: 900,
     minWidth: 1024,
     minHeight: 700,
-    title: "LLM Data Extractor",
+    title: "AI Data Parser",
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,

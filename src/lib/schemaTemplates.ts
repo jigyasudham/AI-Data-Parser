@@ -22,954 +22,664 @@ export interface SchemaTemplate {
 }
 
 export const SCHEMA_TEMPLATES: SchemaTemplate[] = [
+  // ─── Finance ────────────────────────────────────────────────────────────────
   {
-    id: "rera-project-details",
-    name: "RERA Project Details",
-    category: "real-estate",
-    description: "Extract project registration details, promoter information, and approval status from RERA documents",
+    id: "invoice",
+    name: "Invoice",
+    category: "finance",
+    description: "Extract invoice number, vendor details, line items, taxes, and totals from invoices or bills",
     schema: {
       type: "object",
       properties: {
-        rera_number: { type: "string", description: "RERA registration number" },
-        project_name: { type: "string", description: "Name of the project" },
-        project_type: { type: "string", description: "Type: residential, commercial, mixed" },
-        promoter_details: {
+        invoice_number: { type: "string", description: "Invoice or bill number" },
+        invoice_date: { type: "string", description: "Date on the invoice (ISO 8601 preferred)" },
+        due_date: { anyOf: [{ type: "string" }, { type: "null" }], description: "Payment due date" },
+        vendor: {
           type: "object",
           properties: {
             name: { type: "string" },
-            company_name: { type: "string" },
-            address: { type: "string" },
-            contact_number: { anyOf: [{ type: "string" }, { type: "null" }] },
+            address: { anyOf: [{ type: "string" }, { type: "null" }] },
+            tax_id: { anyOf: [{ type: "string" }, { type: "null" }] },
             email: { anyOf: [{ type: "string" }, { type: "null" }] }
           },
-          required: ["name", "company_name", "address"],
+          required: ["name"],
           additionalProperties: false
         },
-        project_address: {
+        bill_to: {
           type: "object",
           properties: {
-            locality: { type: "string" },
-            city: { type: "string" },
-            district: { type: "string" },
-            state: { type: "string" },
-            pincode: { anyOf: [{ type: "string" }, { type: "null" }] }
-          },
-          required: ["locality", "city", "state"],
-          additionalProperties: false
-        },
-        land_details: {
-          type: "object",
-          properties: {
-            total_land_area: { anyOf: [{ type: "string" }, { type: "null" }] },
-            carpet_area: { anyOf: [{ type: "string" }, { type: "null" }] },
-            built_up_area: { anyOf: [{ type: "string" }, { type: "null" }] }
-          },
-          required: [],
-          additionalProperties: false
-        },
-        approval_details: {
-          type: "object",
-          properties: {
-            registration_date: { anyOf: [{ type: "string" }, { type: "null" }] },
-            validity_date: { anyOf: [{ type: "string" }, { type: "null" }] },
-            commencement_certificate_date: { anyOf: [{ type: "string" }, { type: "null" }] }
-          },
-          required: [],
-          additionalProperties: false
-        },
-        total_units: { anyOf: [{ type: "number" }, { type: "null" }] },
-        total_towers: { anyOf: [{ type: "number" }, { type: "null" }] },
-        amenities: {
-          type: "array",
-          items: { type: "string" }
-        },
-        expected_completion_date: { anyOf: [{ type: "string" }, { type: "null" }] }
-      },
-      required: ["rera_number", "project_name", "promoter_details", "project_address"],
-      additionalProperties: false
-    },
-    tags: ["rera", "registration", "project", "promoter", "approval"],
-    outputConfig: {
-      useLocalQRDetection: true,
-      useVisionMode: false,
-      csvColumns: ["rera_number", "project_name", "project_type", "promoter_details", "project_address", "land_details", "approval_details", "total_units", "total_towers", "amenities", "expected_completion_date"],
-      csvArraySeparator: ", ",
-    },
-  },
-  {
-    id: "location-map",
-    name: "Location Map & Landmarks",
-    category: "real-estate",
-    description: "Extract location map with GPS coordinates, nearby landmarks, distances, and connectivity details from brochures",
-    schema: {
-      type: "object",
-      properties: {
-        project_name: { type: "string" },
-        project_address: { type: "string" },
-        gps_coordinates: {
-          type: "object",
-          properties: {
-            latitude: { anyOf: [{ type: "number" }, { type: "null" }] },
-            longitude: { anyOf: [{ type: "number" }, { type: "null" }] }
-          },
-          required: [],
-          additionalProperties: false
-        },
-        nearby_landmarks: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              landmark_name: { type: "string" },
-              landmark_type: { type: "string", description: "school, hospital, metro, mall, airport, railway, bus_stand, etc." },
-              distance: { anyOf: [{ type: "string" }, { type: "null" }], description: "Distance with unit (e.g., 2 km, 500 m)" },
-              travel_time: { anyOf: [{ type: "string" }, { type: "null" }], description: "Approx travel time (e.g., 10 mins)" }
-            },
-            required: ["landmark_name", "landmark_type"],
-            additionalProperties: false
-          }
-        },
-        connectivity: {
-          type: "object",
-          properties: {
-            nearest_metro: { anyOf: [{ type: "string" }, { type: "null" }] },
-            nearest_railway: { anyOf: [{ type: "string" }, { type: "null" }] },
-            nearest_airport: { anyOf: [{ type: "string" }, { type: "null" }] },
-            major_roads: {
-              type: "array",
-              items: { type: "string" }
-            },
-            highways: {
-              type: "array",
-              items: { type: "string" }
-            }
-          },
-          required: [],
-          additionalProperties: false
-        },
-        schools_nearby: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              distance: { anyOf: [{ type: "string" }, { type: "null" }] }
-            },
-            required: ["name"],
-            additionalProperties: false
-          }
-        },
-        hospitals_nearby: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              distance: { anyOf: [{ type: "string" }, { type: "null" }] }
-            },
-            required: ["name"],
-            additionalProperties: false
-          }
-        },
-        shopping_nearby: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              distance: { anyOf: [{ type: "string" }, { type: "null" }] }
-            },
-            required: ["name"],
-            additionalProperties: false
-          }
-        },
-        location_map_image: {
-          type: "object",
-          properties: {
-            description: { type: "string", description: "Description of the location map" },
-            page_number: { type: "number" },
-            bounding_box: {
-              type: "object",
-              properties: {
-                x: { type: "number", description: "X coordinate (normalized 0-1)" },
-                y: { type: "number", description: "Y coordinate (normalized 0-1)" },
-                width: { type: "number", description: "Width (normalized 0-1)" },
-                height: { type: "number", description: "Height (normalized 0-1)" }
-              },
-              required: ["x", "y", "width", "height"],
-              additionalProperties: false
-            }
-          },
-          required: ["description"],
-          additionalProperties: false
-        }
-      },
-      required: ["project_name", "project_address", "nearby_landmarks"],
-      additionalProperties: false
-    },
-    tags: ["location", "map", "coordinates", "landmarks", "connectivity", "distance", "image"],
-    outputConfig: {
-      useLocalQRDetection: false,
-      useVisionMode: false,
-      csvColumns: ["project_name", "project_address", "gps_coordinates", "nearby_landmarks", "connectivity", "schools_nearby", "hospitals_nearby", "shopping_nearby", "location_map_image"],
-      csvArraySeparator: " | ",
-    },
-  },
-  {
-    id: "sale-agreement",
-    name: "Sale Agreement",
-    category: "real-estate",
-    description: "Extract key details from property sale/purchase agreements",
-    schema: {
-      type: "object",
-      properties: {
-        agreement_date: { type: "string" },
-        agreement_type: { type: "string", description: "Sale deed, agreement to sell, etc." },
-        seller_details: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              address: { type: "string" },
-              pan_number: { anyOf: [{ type: "string" }, { type: "null" }] }
-            },
-            required: ["name", "address"],
-            additionalProperties: false
-          }
-        },
-        buyer_details: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              address: { type: "string" },
-              pan_number: { anyOf: [{ type: "string" }, { type: "null" }] },
-              share_percentage: { anyOf: [{ type: "number" }, { type: "null" }] }
-            },
-            required: ["name", "address"],
-            additionalProperties: false
-          }
-        },
-        property_details: {
-          type: "object",
-          properties: {
-            property_type: { type: "string" },
-            unit_number: { type: "string" },
-            floor_number: { anyOf: [{ type: "string" }, { type: "null" }] },
-            project_name: { type: "string" },
-            carpet_area: { type: "string" },
-            address: { type: "string" }
-          },
-          required: ["property_type", "unit_number", "project_name", "address"],
-          additionalProperties: false
-        },
-        consideration: {
-          type: "object",
-          properties: {
-            total_sale_value: { type: "number" },
-            earnest_money: { anyOf: [{ type: "number" }, { type: "null" }] },
-            amount_paid: { anyOf: [{ type: "number" }, { type: "null" }] },
-            balance_amount: { anyOf: [{ type: "number" }, { type: "null" }] }
-          },
-          required: ["total_sale_value"],
-          additionalProperties: false
-        },
-        possession_date: { anyOf: [{ type: "string" }, { type: "null" }] },
-        registration_details: {
-          type: "object",
-          properties: {
-            registration_number: { anyOf: [{ type: "string" }, { type: "null" }] },
-            registration_date: { anyOf: [{ type: "string" }, { type: "null" }] },
-            sub_registrar_office: { anyOf: [{ type: "string" }, { type: "null" }] }
-          },
-          required: [],
-          additionalProperties: false
-        }
-      },
-      required: ["agreement_date", "seller_details", "buyer_details", "property_details", "consideration"],
-      additionalProperties: false
-    },
-    tags: ["sale", "agreement", "deed", "buyer", "seller", "registration"],
-    outputConfig: {
-      useLocalQRDetection: true,
-      useVisionMode: false,
-      csvColumns: ["agreement_date", "agreement_type", "seller_details", "buyer_details", "property_details", "consideration", "possession_date", "registration_details"],
-      csvArraySeparator: " | ",
-    },
-  },
-  {
-    id: "allotment-letter",
-    name: "Allotment Letter",
-    category: "real-estate",
-    description: "Extract details from property allotment letters issued by developers",
-    schema: {
-      type: "object",
-      properties: {
-        allotment_date: { type: "string" },
-        allotment_number: { type: "string" },
-        developer_details: {
-          type: "object",
-          properties: {
-            company_name: { type: "string" },
-            rera_number: { anyOf: [{ type: "string" }, { type: "null" }] },
+            name: { type: "string" },
             address: { anyOf: [{ type: "string" }, { type: "null" }] }
           },
-          required: ["company_name"],
+          required: ["name"],
           additionalProperties: false
         },
-        allottee_details: {
+        line_items: {
           type: "array",
           items: {
             type: "object",
             properties: {
-              name: { type: "string" },
-              relationship: { type: "string", description: "Primary applicant, co-applicant, etc." },
-              address: { type: "string" },
-              contact_number: { anyOf: [{ type: "string" }, { type: "null" }] },
-              email: { anyOf: [{ type: "string" }, { type: "null" }] }
+              description: { type: "string" },
+              quantity: { anyOf: [{ type: "number" }, { type: "null" }] },
+              unit_price: { anyOf: [{ type: "number" }, { type: "null" }] },
+              amount: { anyOf: [{ type: "number" }, { type: "null" }] }
             },
-            required: ["name", "address"],
+            required: ["description"],
             additionalProperties: false
           }
         },
-        project_name: { type: "string" },
-        unit_details: {
-          type: "object",
-          properties: {
-            unit_number: { type: "string" },
-            tower_wing: { anyOf: [{ type: "string" }, { type: "null" }] },
-            floor: { type: "string" },
-            unit_type: { type: "string" },
-            carpet_area: { type: "string" }
-          },
-          required: ["unit_number", "floor", "unit_type", "carpet_area"],
-          additionalProperties: false
-        },
-        financial_details: {
-          type: "object",
-          properties: {
-            total_consideration: { type: "number" },
-            booking_amount_paid: { type: "number" },
-            balance_payable: { type: "number" }
-          },
-          required: ["total_consideration", "booking_amount_paid"],
-          additionalProperties: false
-        },
-        expected_possession_date: { anyOf: [{ type: "string" }, { type: "null" }] }
+        subtotal: { anyOf: [{ type: "number" }, { type: "null" }] },
+        tax_amount: { anyOf: [{ type: "number" }, { type: "null" }] },
+        total_amount: { type: "number", description: "Final total including tax" },
+        currency: { anyOf: [{ type: "string" }, { type: "null" }], description: "e.g. USD, EUR, INR" },
+        payment_terms: { anyOf: [{ type: "string" }, { type: "null" }] },
+        notes: { anyOf: [{ type: "string" }, { type: "null" }] }
       },
-      required: ["allotment_date", "allotment_number", "developer_details", "allottee_details", "project_name", "unit_details", "financial_details"],
+      required: ["invoice_number", "invoice_date", "vendor", "total_amount"],
       additionalProperties: false
     },
-    tags: ["allotment", "booking", "developer", "unit", "possession"],
-    outputConfig: {
-      useLocalQRDetection: true,
-      useVisionMode: false,
-      csvColumns: ["allotment_date", "allotment_number", "developer_details", "allottee_details", "project_name", "unit_details", "financial_details", "expected_possession_date"],
-      csvArraySeparator: " | ",
-    },
-  },
-  {
-    id: "floor-plan-extraction",
-    name: "Floor Plan & Layout",
-    category: "real-estate",
-    description: "Extract floor plan details and room dimensions from layout drawings",
-    schema: {
-      type: "object",
-      properties: {
-        project_name: { type: "string" },
-        unit_type: { type: "string", description: "1BHK, 2BHK, 3BHK, etc." },
-        total_carpet_area: { type: "string" },
-        rooms: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              room_name: { type: "string", description: "Living room, bedroom, kitchen, etc." },
-              dimensions: { anyOf: [{ type: "string" }, { type: "null" }] },
-              area: { anyOf: [{ type: "string" }, { type: "null" }] }
-            },
-            required: ["room_name"],
-            additionalProperties: false
-          }
-        },
-        balconies: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              area: { anyOf: [{ type: "string" }, { type: "null" }] }
-            },
-            required: ["name"],
-            additionalProperties: false
-          }
-        },
-        bathrooms_count: { type: "number" },
-        bedrooms_count: { type: "number" },
-        facing: { anyOf: [{ type: "string" }, { type: "null" }] },
-        floor_plan_image: {
-          type: "object",
-          properties: {
-            description: { type: "string" },
-            page_number: { type: "number" },
-            bounding_box: {
-              type: "object",
-              properties: {
-                x: { type: "number" },
-                y: { type: "number" },
-                width: { type: "number" },
-                height: { type: "number" }
-              },
-              required: ["x", "y", "width", "height"],
-              additionalProperties: false
-            }
-          },
-          required: ["description"],
-          additionalProperties: false
-        }
-      },
-      required: ["project_name", "unit_type", "rooms"],
-      additionalProperties: false
-    },
-    tags: ["floor-plan", "layout", "dimensions", "rooms", "image"],
+    tags: ["invoice", "bill", "finance", "vendor", "payment"],
     outputConfig: {
       useLocalQRDetection: false,
-      useVisionMode: false,
-      csvColumns: ["project_name", "unit_type", "total_carpet_area", "bedrooms_count", "bathrooms_count", "facing", "rooms", "balconies", "floor_plan_image"],
-      csvArraySeparator: " | ",
-    },
+      useVisionMode: true,
+      systemPrompt: "Extract all invoice data precisely. For amounts, return numbers without currency symbols. For dates, use YYYY-MM-DD format where possible.",
+      csvColumns: ["invoice_number", "invoice_date", "due_date", "vendor", "bill_to", "line_items", "subtotal", "tax_amount", "total_amount", "currency"],
+      csvArraySeparator: "\n"
+    }
   },
+
   {
-    id: "occupancy-certificate",
-    name: "Occupancy Certificate",
-    category: "real-estate",
-    description: "Extract compliance status details from Occupancy Certificate (OC), Completion Certificate (CC), or Registry Started documents",
-    schema: {
-      $schema: "http://json-schema.org/draft-07/schema#",
-      type: "object",
-      properties: {
-        complianceStatus: {
-          title: "Compliance Status",
-          description: "Compliance status of the project such as Completion Certificate (CC), Occupancy Certificate (OC), or Registry Started.",
-          type: "string",
-          enum: [
-            "Completion Certificate (CC)",
-            "Occupancy Certificate (OC)",
-            "Registry Started",
-            "Others"
-          ]
-        },
-        reraId: {
-          title: "RERA ID",
-          description: "The unique RERA registration ID for the project.",
-          type: "string"
-        },
-        towerName: {
-          title: "Tower Name",
-          description: "The name or identifier of the tower related to this compliance document.",
-          type: "string"
-        },
-        documentType: {
-          title: "Document Type",
-          description: "Definition: This field classifies the official document based on its primary legal purpose and scope, determined by a strict analysis of its operative clauses. The classification is not based on superficial keywords but on the confirmed final intent of the document. Allowed Values and Detailed Logic: 1. \"Full Occupancy Certificate\" * Definition: A final and unconditional grant of permission for inhabitants to legally occupy the entirety of a building, project, or defined phase as described in the document's scope. * Identification Logic: To be assigned this value, the document must contain a definitive operative granting clause for occupancy (e.g., \"I hereby grant permission for the occupation...\"). Furthermore, the scope of the approval must cover all components of the project (all towers, all floors, etc.) and must not be explicitly labeled as \"Partial.\" 2. \"Part Occupancy Certificate\" * Definition: A grant of permission for inhabitants to legally occupy a specific, completed portion of a larger project where other parts are still under construction or not yet approved. * Identification Logic: The document must contain a definitive operative granting clause for occupancy. It will be classified as \"Part\" if it is explicitly titled \"Partial Occupancy Certificate\" or if the body of the text clearly limits the approval to a significant but incomplete portion of the overall project. 3. \"Tower Occupancy Certificate\" * Definition: A specific sub-type of a \"Part Occupancy Certificate\" that grants occupation permission for one or more explicitly named towers, blocks, or floors within a larger project. * Identification Logic: The document must contain a definitive operative granting clause for occupancy. The key differentiator is that the subject line or the body of the approval will precisely name the components being approved (e.g., \"Grant of Part occupation certificate for Tower-B-3...\"). 4. \"Full Completion Certificate\" * Definition: An official certification that the construction of the entire project or phase has been completed according to the sanctioned plans. This is not a permit for occupation. * Identification Logic: The document's operative clause must certify the completion of construction (e.g., \"it is hereby certified that the required development works ... have been completed\"). The title will explicitly be \"Completion Certificate,\" and the scope must cover the entire project. 5. \"Ongoing Certificate\" * Definition: A catch-all category for any document related to the approval process that is not a final grant of permission. This includes applications, official requests, status updates, or certificates for partial completion of construction work. * Identification Logic: This value is assigned if the document lacks a definitive operative granting clause. If the document's intent is to apply for, request, or provide a status report on a certificate, it falls into this category.",
-          type: "string"
-        },
-        date: {
-          title: "Date",
-          description: "Definition: This field captures the single, official Issuance Date of the document. This date represents the moment the certificate was legally issued, signed, and finalized by the governing authority, making it the effective date of the document. Extraction Rules and Verification Process: 1. Primary Goal: The objective is to identify the single, authoritative Issuance Date and distinguish it from all other dates mentioned in the document. 2. Authoritative Source of the Date: The correct date is the one that signifies the finalization of the document itself. It is almost always located in one of these positions: * At the top of the document, adjacent to the primary Memo No., File No., or reference number (e.g., Memo No. ZP-1054/.../2020/6382 Dated: 09-03-2020). * Within the final signature block, indicating the date of signing. 3. Critical Rejection Criteria (Dates to Ignore): To ensure accuracy, the following types of dates are explicitly identified and rejected: * Application Dates: Dates mentioned in the subject line or body that refer to when the developer applied for the certificate (e.g., \"...refer to your application dated 19.09.2023...\"). * Reference Dates: Dates belonging to other documents mentioned or referenced in the text (e.g., Fire NOC dates, environmental clearance dates, dates of previous memos). * Inspection Dates: Dates on which a site inspection was conducted. 4. Format: * The final, verified date is always formatted as DD-MM-YYYY. * If a valid Issuance Date cannot be identified after applying all the rules above, the literal string \"Not Found\" is used.",
-          type: "string"
-        }
-      },
-      required: ["complianceStatus", "documentType", "date"]
-    },
-    tags: ["oc", "cc", "occupancy", "completion", "certificate", "compliance", "registry", "tower", "rera"],
-    outputConfig: {
-      useLocalQRDetection: true,
-      useVisionMode: false,
-      csvColumns: ["reraId", "towerName", "complianceStatus", "documentType", "date"],
-      csvArraySeparator: ", ",
-    },
-  },
-  {
-    id: "encumbrance-certificate",
-    name: "Encumbrance Certificate",
-    category: "real-estate",
-    description: "Extract encumbrance details and property transaction history",
+    id: "bank-statement",
+    name: "Bank Statement Summary",
+    category: "finance",
+    description: "Extract account details, opening/closing balances, and transaction list from bank statements",
     schema: {
       type: "object",
       properties: {
-        ec_number: { type: "string" },
-        issue_date: { type: "string" },
-        period_from: { type: "string" },
-        period_to: { type: "string" },
-        issuing_office: { type: "string" },
-        property_details: {
+        account_holder: { type: "string" },
+        account_number: { anyOf: [{ type: "string" }, { type: "null" }], description: "Masked or partial account number" },
+        bank_name: { type: "string" },
+        statement_period: {
           type: "object",
           properties: {
-            survey_number: { type: "string" },
-            property_address: { type: "string" },
-            extent: { anyOf: [{ type: "string" }, { type: "null" }] }
+            from: { type: "string" },
+            to: { type: "string" }
           },
-          required: ["survey_number", "property_address"],
+          required: ["from", "to"],
           additionalProperties: false
         },
+        opening_balance: { type: "number" },
+        closing_balance: { type: "number" },
+        total_credits: { anyOf: [{ type: "number" }, { type: "null" }] },
+        total_debits: { anyOf: [{ type: "number" }, { type: "null" }] },
+        currency: { anyOf: [{ type: "string" }, { type: "null" }] },
         transactions: {
           type: "array",
           items: {
             type: "object",
             properties: {
-              document_number: { type: "string" },
-              document_date: { type: "string" },
-              document_type: { type: "string", description: "Sale deed, mortgage, release, etc." },
-              executant: { type: "string" },
-              claimant: { type: "string" }
+              date: { type: "string" },
+              description: { type: "string" },
+              debit: { anyOf: [{ type: "number" }, { type: "null" }] },
+              credit: { anyOf: [{ type: "number" }, { type: "null" }] },
+              balance: { anyOf: [{ type: "number" }, { type: "null" }] }
             },
-            required: ["document_number", "document_date", "document_type", "executant", "claimant"],
+            required: ["date", "description"],
             additionalProperties: false
           }
-        },
-        encumbrance_status: { type: "string", description: "nil encumbrance or encumbered" }
-      },
-      required: ["ec_number", "issue_date", "period_from", "period_to", "property_details", "encumbrance_status"],
-      additionalProperties: false
-    },
-    tags: ["ec", "encumbrance", "title", "mortgage", "transactions"],
-    outputConfig: {
-      useLocalQRDetection: false,
-      useVisionMode: false,
-      csvColumns: ["ec_number", "issue_date", "period_from", "period_to", "issuing_office", "property_details", "encumbrance_status", "transactions"],
-      csvArraySeparator: " | ",
-    },
-  },
-  {
-    id: "project-photos",
-    name: "Project Photos Extraction",
-    category: "real-estate",
-    description: "Extract and categorize images from project documents (PDF, JPG, PNG). Detects collages, segments individual images, and provides bounding boxes for cropping into a zip file.",
-    schema: {
-      type: "object",
-      properties: {
-        document_name: {
-          type: "string",
-          description: "Source file name or identifier (e.g., PRTR01200001 - 2015-03-12.pdf)"
-        },
-        file_type: {
-          type: "string",
-          enum: ["pdf", "jpg", "png"],
-          description: "Detected file type of the input document"
-        },
-        total_pages: {
-          anyOf: [{ type: "number" }, { type: "null" }],
-          description: "Total pages in the document (null for single images)"
-        },
-        is_collage: {
-          type: "boolean",
-          description: "Whether the image/page contains multiple distinct images arranged as a collage"
-        },
-        extracted_images: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              image_id: {
-                type: "string",
-                description: "Unique identifier for extracted image (e.g., IMG_001)"
-              },
-              page_number: {
-                anyOf: [{ type: "number" }, { type: "null" }],
-                description: "Page number in PDF (1-indexed), null for standalone images"
-              },
-              content_category: {
-                type: "string",
-                enum: [
-                  "Typical_Plan",
-                  "Acupressure_Park",
-                  "Aerobics_Centre",
-                  "Air_Hockey",
-                  "Air_Purification_Systems",
-                  "Amphitheatre",
-                  "Archery_Range",
-                  "Art_and_Craft_Studio",
-                  "Art_Gallery",
-                  "ATM",
-                  "Automated_Car_Wash",
-                  "Ayurvedic_Centre",
-                  "Badminton_Court",
-                  "Banquet_Hall",
-                  "Bar_Chill_Out_Lounge",
-                  "Barbecue",
-                  "Basketball_Court",
-                  "Beach_Volley_Ball_Court",
-                  "Billiards",
-                  "Boom_Barrier",
-                  "Borewell_Water_Supply",
-                  "Bowling_Alley",
-                  "Braille_Signage",
-                  "Bus_Shelter",
-                  "Business_Lounge",
-                  "Cabana_Sitting",
-                  "Cafeteria",
-                  "Car_Wash_Area",
-                  "Card_Room",
-                  "Carrom",
-                  "CCTV_Camera_Security",
-                  "Centralized_Air_Conditioning",
-                  "Changing_Area",
-                  "Chess",
-                  "Childrens_Play_Area",
-                  "Cigar_Lounge",
-                  "Clinic",
-                  "Club_House",
-                  "Community_Garden_Urban_Farming",
-                  "Community_Hall",
-                  "Conference_Room",
-                  "Co_Working_Spaces",
-                  "Creche_Day_Care",
-                  "Cricket_Pitch",
-                  "Cycling_Track",
-                  "Dance_Studio",
-                  "Dart_Board",
-                  "Defibrillators_in_Common_Areas",
-                  "Emergency_Exits",
-                  "Escalators",
-                  "EV_Charging_Stations",
-                  "Exterior_Landscape",
-                  "Flower_Garden",
-                  "Food_Court",
-                  "Foosball",
-                  "Football",
-                  "Forest_Trail",
-                  "Fountain",
-                  "Futsal",
-                  "Gaming_Zones",
-                  "Garbage_Disposal",
-                  "Gazebo",
-                  "Golf_Course",
-                  "Golf_Putty",
-                  "Golf_Simulator",
-                  "Grocery_Shop",
-                  "Gymnasium",
-                  "Heli_Pad",
-                  "Indoor_Games",
-                  "Infinity_Pool",
-                  "Internal_Road",
-                  "Internal_Street_Lights",
-                  "Jacuzzi",
-                  "Jogging_Track",
-                  "Landscape_Garden",
-                  "Lawn_Tennis_Court",
-                  "Letter_Box",
-                  "Library",
-                  "Lifts",
-                  "Lounge",
-                  "Manicured_Garden",
-                  "Massage_Room",
-                  "Medical_Centre",
-                  "Milk_Booth",
-                  "Mini_Theatre",
-                  "Multipurpose_Court",
-                  "Multipurpose_Hall",
-                  "Music_Room",
-                  "Natural_Pond",
-                  "Nature_Trail",
-                  "Open_Space",
-                  "Outdoor_Event_Spaces",
-                  "Park",
-                  "Parking",
-                  "Party_Lawn",
-                  "Paved_Compound",
-                  "Pedestrian_Friendly_Zones",
-                  "Pergola",
-                  "Permeable_Pavement",
-                  "Pet_Park",
-                  "Petrol_Pump",
-                  "Pilates_Studios",
-                  "Piped_Gas",
-                  "Pool_Table",
-                  "Power_Substation",
-                  "Private_Gardens_Balconies",
-                  "Reading_Lounge",
-                  "Recycling_Facilities",
-                  "Reflexology_Park",
-                  "Restaurant",
-                  "Rock_Climbing_Wall",
-                  "Rooftop_Lounge",
-                  "Salon",
-                  "Sand_Pit",
-                  "Sauna",
-                  "School",
-                  "Security_Cabin",
-                  "Senior_Citizen_Sitout",
-                  "Shopping_Centre",
-                  "Signage_and_Road_Markings",
-                  "Sit_Out_Area",
-                  "Skating_Rink",
-                  "Society_Office",
-                  "Solar_Panel",
-                  "Spa",
-                  "Squash_Court",
-                  "Steam_Room",
-                  "Sun_Deck",
-                  "Swimming_Pool",
-                  "Table_Tennis",
-                  "Temple",
-                  "Terrace_Garden",
-                  "Theater_Home",
-                  "Theatre",
-                  "Theme_Park",
-                  "Toddler_Pool",
-                  "Toilet_for_Drivers",
-                  "Tot_Lot",
-                  "Video_Gaming_Room",
-                  "Visitors_Parking",
-                  "Volley_Ball_Court",
-                  "Water_Park_Slides",
-                  "Wine_Cellar",
-                  "Yoga_Meditation_Area",
-                  "Balcony",
-                  "Bedroom",
-                  "Dining_Room",
-                  "Flat_Entrance",
-                  "Intercom",
-                  "Kids_Room",
-                  "Kitchen",
-                  "Living_Room",
-                  "Pooja_Room",
-                  "RO_System",
-                  "Study_Room",
-                  "Utility_Servant_Room",
-                  "Video_Door_Security",
-                  "Washroom",
-                  "Offers",
-                  "Features",
-                  "Others_Highlights",
-                  "Entrance_Lobby",
-                  "Interior_View",
-                  "Lift_Lobby",
-                  "Name_Plates",
-                  "Reception_Area",
-                  "Waiting_Lounge",
-                  "Aerial_View",
-                  "Elevation",
-                  "Entrance",
-                  "Green_Wall_Vertical_Gardens",
-                  "Site_View",
-                  "Villas",
-                  "Construction_Photo",
-                  "Master_Plan",
-                  "Project_Theme",
-                  "Location_Plan",
-                  "Locality_AV"
-                ],
-                description: "Category of the visual content detected in this image region. Must match one of the predefined categories exactly."
-              },
-              description: {
-                type: "string",
-                description: "Brief description of what the image shows"
-              },
-              bounding_box: {
-                type: "object",
-                properties: {
-                  x: {
-                    type: "number",
-                    description: "Top-left X coordinate (normalized 0-1 relative to page/image width)"
-                  },
-                  y: {
-                    type: "number",
-                    description: "Top-left Y coordinate (normalized 0-1 relative to page/image height)"
-                  },
-                  width: {
-                    type: "number",
-                    description: "Width of the region (normalized 0-1)"
-                  },
-                  height: {
-                    type: "number",
-                    description: "Height of the region (normalized 0-1)"
-                  }
-                },
-                required: ["x", "y", "width", "height"],
-                additionalProperties: false
-              },
-              is_from_collage: {
-                type: "boolean",
-                description: "Whether this image was segmented from a collage"
-              },
-              visual_elements: {
-                type: "array",
-                items: { type: "string" },
-                description: "Key visual elements detected (e.g., sink, toilet, window, rebar, crane, map_pin, floor_plan)"
-              },
-              confidence: {
-                type: "string",
-                enum: ["high", "medium", "low"],
-                description: "Confidence level of the category classification"
-              }
-            },
-            required: [
-              "image_id",
-              "content_category",
-              "description",
-              "bounding_box",
-              "is_from_collage",
-              "visual_elements",
-              "confidence"
-            ],
-            additionalProperties: false
-          }
-        },
-        summary: {
-          type: "object",
-          properties: {
-            total_images_extracted: { type: "number" },
-            categories_found: {
-              type: "array",
-              items: { type: "string" }
-            },
-            collage_pages: {
-              type: "array",
-              items: { type: "number" },
-              description: "List of page numbers that contained collages"
-            }
-          },
-          required: ["total_images_extracted", "categories_found", "collage_pages"],
-          additionalProperties: false
         }
       },
-      required: [
-        "document_name",
-        "file_type",
-        "is_collage",
-        "extracted_images",
-        "summary"
-      ],
+      required: ["account_holder", "bank_name", "statement_period", "opening_balance", "closing_balance"],
       additionalProperties: false
     },
-    tags: ["project", "photos", "images", "bounding-box", "collage", "construction", "facilities", "location-map", "extraction", "crop", "zip"],
+    tags: ["bank", "statement", "finance", "transactions", "account"],
     outputConfig: {
       useLocalQRDetection: false,
       useVisionMode: true,
-      csvColumns: ["document_name", "file_type", "total_pages", "is_collage", "extracted_images", "summary"],
-      csvArraySeparator: " | ",
-    },
+      systemPrompt: "Extract bank statement data. For partial or masked account numbers, return as-is. Return amounts as numbers without currency symbols.",
+      csvColumns: ["account_holder", "account_number", "bank_name", "statement_period", "opening_balance", "closing_balance", "total_credits", "total_debits", "currency"],
+      csvArraySeparator: "\n"
+    }
   },
+
+  // ─── Legal ──────────────────────────────────────────────────────────────────
   {
-    id: "project-amenities",
-    name: "Project Amenities",
-    category: "real-estate",
-    description: "Extract amenities from project documents using fuzzy matching against a predefined list of 200+ amenity types",
+    id: "contract",
+    name: "Contract / Agreement",
+    category: "legal",
+    description: "Extract parties, effective date, term, key obligations, and clauses from legal agreements",
     schema: {
       type: "object",
       properties: {
-        amenities: {
-          type: "array",
-          description: "Extract amenities that are explicitly mentioned in the brochure and match exactly with the predefined enum values. Focus on amenities sections, facilities lists, or amenity overview pages. Only include confirmed amenities that appear in both the document and the enum list. Also try to use fuzzy matching with the enum list if exact match is not possible. If no matching amenities are found, return an empty array.",
-          items: {
-            type: "string",
-            description: "A single amenity from the project. MUST be one of these exact values (use fuzzy matching if source is in regional language): Swimming_Pool, Gymnasium, Club_House, Golf_Course, Heli-Pad, Mini_Theatre, Creche/Day_care, Lounge, Children's_Play_Area, Theatre, EV_Charging_Stations, Rooftop_Lounge, Private_Gardens/Balconies, Terrace_Garden, Landscape_Garden, Park, Natural_Pond, Banquet_Hall, Gazebo, Amphitheatre, Pilates_studios, Jogging_Track, Cycling_Track, Water_Park/Slides, Gaming_Zones, Archery_Range, Forest_Trail, Rock_Climbing_Wall, Badminton_Court, Squash_Court, Basketball_Court, Beach_Volley_Ball_Court, Skating_Rink, Yoga/Meditation_Area, Acupressure_Park, Aerobics_Centre, Shopping_Centre, Grocery_Shop, ATM, Bowling_Alley, Cricket_Pitch, Football_Ground, Volley_Ball_Court, Lawn_Tennis_Court, Restaurant, Cafeteria, Library, Food_Court, Pet_Park, Business_Lounge, Co-Working_Spaces, Conference_Room, Music_Room, Dance_Studio, Art_and_Craft_Studio, Multipurpose_Hall, TOT_-_LOT, Sand_Pit, Nature_Trail, Multipurpose_Court, Sun_Deck, Party_Lawn, Barbecue, Theater_Home, Card_Room, Indoor_Games, Wine_Cellar, Art_Gallery, Theme_Park, Carrom, Chess, Dart_Board, Billiards, Pool_Table, Foosball, Air_Hockey, Table_Tennis, Massage_Room, Jacuzzi, Spa, Ayurvedic_Centre, Doctor_on_Call, Reflexology_Park, Sauna, Clinic, Steam_Room, Medical_Centre, Open_Space, Manicured_Garden, Flower_Garden, Fountain, Pedestrian-Friendly_Zones, Community_Garden/Urban_Farming, Green_Wall_(Vertical_Gardens), Senior_Citizen_Sitout, Sit_Out_Area, Car_Parking, Grade_A_Building, Anti-termite_Treatment, Gated_Community, Paved_Compound, Earthquake_Resistant, Internal_Street_Lights, Vastu_Compliant, Wheelchair_Accessible, Feng_Shui, Society_Office, Well-Maintained_Internal_Roads, Permeable_Pavement, Energy_Efficient_Lightining, Solar_Lighting, Solar_Water_Heating, Solar_Panel, Thermal_Insulation, School, Temple, Community_Hall, Outdoor_Event_Spaces, Fire_NOC, CCTV_Camera_Security, Security_Cabin, Fire_Fighting_Systems, Smoke_Detectors, Gas_Leak_Detectors, 24x7_Security, Video_Door_Security, Biometric/Smart_Card_Access, Fire_Alarm, Emergency_Exits, Boom_Barrier, Intercom_Facilities, Signage_and_Road_Markings, Car-Free_Zones, Ambulance_Service, Panic_Buttons_in_Apartments, Emergency_Evacuation_Chairs, Fall_Detection_Systems_in_Bathrooms, Defibrillators_in_Common_Areas, Cigar_Lounge, Pergola, Reading_Lounge, Waiting_Lounge, Smart_Home_Automation, Piped_Gas, RO_System, Wi-Fi_Connectivity, Wi-Fi_Zones_in_Common_Areas, DTH_Television, Laundry, Laundromat, Changing_Area, Salon, Automated_Car_Wash, Car_wash_area, Milk_Booth, Letter_Box, Name_Plates, Bus_Shelter, Petrol_Pump, Toilet_for_drivers, Concierge_Service, Lift(s), Property_Staff, Entrance_Lobby, Intercom, Maintenance_Staff, DG_Availability, Escalators, Power_Back_up_Lift, 24/7_Power_Backup, Underground_Electric_Cabling, Centralized_Air_Conditioning, Power_Substation, Air_Purification_Systems, Noise_Insulation_in_Apartments, Plumber/Electrician_on_Call, Secretarial_Services, Braille_Signage, Waste_Management, Garbage_Disposal, Sewage_Treatment_Plant, Garbage_Chute, Waste_Segregation_and_Disposal, Recycling_Facilities, Organic_Waste_Converter, Composting_Facilities, 24/7_Water_Supply, Bar/Chill-Out_Lounge, Water_Softener_Plant, Rain_Water_Harvesting, Borewell_Water_Supply, Municipal_Water_Supply, Smart_Water_Meters, Greywater_Recycling, Low_Flow_Fixtures, Bioswales, Ground_Water_Recharging_Systems, Water_Treatment_Plant, Futsal, Video_Gaming_Room, Cabana_Sitting, Golf_Putty, Golf_Simulator, Trampoline, Tree_house, Padel_Court"
-          }
-        }
-      },
-      required: ["amenities"],
-      additionalProperties: false
-    },
-    tags: ["amenities", "facilities", "brochure", "project", "enum"],
-    outputConfig: {
-      useLocalQRDetection: false,
-      useVisionMode: false,
-      csvColumns: ["amenities"],
-      csvArraySeparator: ", ",
-    },
-  },
-  {
-    id: "sale-agreement-payment-plans",
-    name: "Sale Agreement: Payment Plans",
-    category: "real-estate",
-    description: "Extract payment plan details from sale agreement documents, including stage-wise milestone breakdowns with specific percentages",
-    schema: {
-      $schema: "http://json-schema.org/draft-07/schema#",
-      type: "object",
-      properties: {
-        managePaymentPlans: {
-          title: "Manage Payment Plans",
-          description: "List of payment plans available for the project. Important: Extract only if a detailed, stage-wise payment plan with specific percentages for each milestone is provided in a structured format like a table. Do not extract if the document only mentions the existence of a plan or provides a general format without details.",
+        document_title: { type: "string", description: "Title of the agreement" },
+        parties: {
           type: "array",
           items: {
-            title: "Payment Plan",
             type: "object",
             properties: {
-              planName: {
-                title: "Plan Name",
-                description: "Name of the payment plan in English. If the source is in a regional language, it must be converted to English before storing.",
-                type: "string"
-              },
-              milestones: {
-                title: "Milestones",
-                description: "Detailed breakdown of the payment plan milestones.",
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    stage: {
-                      type: "string",
-                      description: "Name of the payment stage/milestone in English. If the source is in a regional language, it must be converted to English before storing."
-                    },
-                    percentage: {
-                      type: "string",
-                      description: "The specific, non-cumulative percentage of the total cost due for this single stage (e.g., '15%'). This should not be a running total."
-                    }
-                  },
-                  required: ["stage", "percentage"]
-                }
-              }
+              role: { type: "string", description: "e.g. Buyer, Seller, Service Provider, Client" },
+              name: { type: "string" },
+              address: { anyOf: [{ type: "string" }, { type: "null" }] },
+              representative: { anyOf: [{ type: "string" }, { type: "null" }] }
             },
-            required: ["planName", "milestones"]
+            required: ["role", "name"],
+            additionalProperties: false
+          }
+        },
+        effective_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        expiry_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        governing_law: { anyOf: [{ type: "string" }, { type: "null" }], description: "Jurisdiction" },
+        contract_value: { anyOf: [{ type: "number" }, { type: "null" }] },
+        currency: { anyOf: [{ type: "string" }, { type: "null" }] },
+        payment_terms: { anyOf: [{ type: "string" }, { type: "null" }] },
+        key_obligations: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              party: { type: "string" },
+              obligation: { type: "string" }
+            },
+            required: ["party", "obligation"],
+            additionalProperties: false
+          }
+        },
+        termination_conditions: { anyOf: [{ type: "string" }, { type: "null" }] },
+        dispute_resolution: { anyOf: [{ type: "string" }, { type: "null" }] },
+        signatures: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              signatory: { type: "string" },
+              date: { anyOf: [{ type: "string" }, { type: "null" }] }
+            },
+            required: ["signatory"],
+            additionalProperties: false
           }
         }
-      }
+      },
+      required: ["document_title", "parties"],
+      additionalProperties: false
     },
-    tags: ["payment", "plan", "milestones", "sale-agreement", "installment", "percentage"],
+    tags: ["contract", "agreement", "legal", "parties", "obligations"],
     outputConfig: {
       useLocalQRDetection: false,
       useVisionMode: false,
-      csvColumns: ["managePaymentPlans"],
-      csvArraySeparator: " | ",
-    },
+      systemPrompt: "Extract contract details precisely. For dates, use YYYY-MM-DD format. Identify each party's role based on context (buyer/seller, employer/employee, etc.).",
+      csvColumns: ["document_title", "parties", "effective_date", "expiry_date", "governing_law", "contract_value", "currency", "payment_terms", "key_obligations", "termination_conditions"],
+      csvArraySeparator: "\n"
+    }
   },
+
+  // ─── Healthcare ─────────────────────────────────────────────────────────────
   {
-    id: "custom-blank",
-    name: "Custom Schema",
-    category: "real-estate",
-    description: "Start with a blank schema and build your own structure",
+    id: "medical-report",
+    name: "Medical Report",
+    category: "healthcare",
+    description: "Extract patient info, diagnosis, prescribed medications, lab values, and follow-up instructions",
     schema: {
       type: "object",
       properties: {
-        field_1: { type: "string", description: "Your first field" }
+        report_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        report_type: { type: "string", description: "e.g. Discharge Summary, Lab Report, Radiology, Prescription" },
+        patient: {
+          type: "object",
+          properties: {
+            name: { anyOf: [{ type: "string" }, { type: "null" }] },
+            age: { anyOf: [{ type: "number" }, { type: "null" }] },
+            gender: { anyOf: [{ type: "string" }, { type: "null" }] },
+            patient_id: { anyOf: [{ type: "string" }, { type: "null" }] }
+          },
+          additionalProperties: false
+        },
+        attending_physician: { anyOf: [{ type: "string" }, { type: "null" }] },
+        facility: { anyOf: [{ type: "string" }, { type: "null" }] },
+        diagnosis: {
+          type: "array",
+          items: { type: "string" },
+          description: "Primary and secondary diagnoses"
+        },
+        medications: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              dosage: { anyOf: [{ type: "string" }, { type: "null" }] },
+              frequency: { anyOf: [{ type: "string" }, { type: "null" }] },
+              duration: { anyOf: [{ type: "string" }, { type: "null" }] }
+            },
+            required: ["name"],
+            additionalProperties: false
+          }
+        },
+        lab_results: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              test_name: { type: "string" },
+              value: { type: "string" },
+              unit: { anyOf: [{ type: "string" }, { type: "null" }] },
+              reference_range: { anyOf: [{ type: "string" }, { type: "null" }] },
+              flag: { anyOf: [{ type: "string" }, { type: "null" }], description: "e.g. HIGH, LOW, NORMAL" }
+            },
+            required: ["test_name", "value"],
+            additionalProperties: false
+          }
+        },
+        follow_up: { anyOf: [{ type: "string" }, { type: "null" }] },
+        notes: { anyOf: [{ type: "string" }, { type: "null" }] }
       },
-      required: ["field_1"],
+      required: ["report_type"],
       additionalProperties: false
     },
-    tags: ["custom", "blank", "template"],
+    tags: ["medical", "health", "patient", "diagnosis", "prescription", "lab"],
+    outputConfig: {
+      useLocalQRDetection: false,
+      useVisionMode: true,
+      systemPrompt: "Extract medical data carefully and accurately. Do not infer or hallucinate values. If a field is not present, return null.",
+      csvColumns: ["report_date", "report_type", "patient", "attending_physician", "facility", "diagnosis", "medications", "lab_results", "follow_up"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  // ─── HR / Recruitment ───────────────────────────────────────────────────────
+  {
+    id: "resume",
+    name: "Resume / CV",
+    category: "hr",
+    description: "Extract name, contact info, work experience, education, and skills from resumes or CVs",
+    schema: {
+      type: "object",
+      properties: {
+        full_name: { type: "string" },
+        email: { anyOf: [{ type: "string" }, { type: "null" }] },
+        phone: { anyOf: [{ type: "string" }, { type: "null" }] },
+        location: { anyOf: [{ type: "string" }, { type: "null" }] },
+        linkedin: { anyOf: [{ type: "string" }, { type: "null" }] },
+        summary: { anyOf: [{ type: "string" }, { type: "null" }], description: "Professional summary or objective" },
+        total_experience_years: { anyOf: [{ type: "number" }, { type: "null" }] },
+        work_experience: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              company: { type: "string" },
+              title: { type: "string" },
+              start_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+              end_date: { anyOf: [{ type: "string" }, { type: "null" }], description: "null if current" },
+              is_current: { anyOf: [{ type: "boolean" }, { type: "null" }] },
+              responsibilities: {
+                type: "array",
+                items: { type: "string" }
+              }
+            },
+            required: ["company", "title"],
+            additionalProperties: false
+          }
+        },
+        education: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              institution: { type: "string" },
+              degree: { anyOf: [{ type: "string" }, { type: "null" }] },
+              field_of_study: { anyOf: [{ type: "string" }, { type: "null" }] },
+              graduation_year: { anyOf: [{ type: "number" }, { type: "null" }] }
+            },
+            required: ["institution"],
+            additionalProperties: false
+          }
+        },
+        skills: {
+          type: "array",
+          items: { type: "string" },
+          description: "Technical and soft skills"
+        },
+        certifications: {
+          type: "array",
+          items: { type: "string" }
+        },
+        languages: {
+          type: "array",
+          items: { type: "string" }
+        }
+      },
+      required: ["full_name"],
+      additionalProperties: false
+    },
+    tags: ["resume", "cv", "hr", "recruitment", "candidate", "skills"],
     outputConfig: {
       useLocalQRDetection: false,
       useVisionMode: false,
-      csvColumns: [],
-      csvArraySeparator: ", ",
+      systemPrompt: "Extract resume data accurately. For total_experience_years, calculate from work history if not stated explicitly. List skills as individual items.",
+      csvColumns: ["full_name", "email", "phone", "location", "total_experience_years", "summary", "work_experience", "education", "skills", "certifications"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  {
+    id: "job-posting",
+    name: "Job Posting",
+    category: "hr",
+    description: "Extract role title, company, requirements, responsibilities, and compensation from job descriptions",
+    schema: {
+      type: "object",
+      properties: {
+        job_title: { type: "string" },
+        company_name: { type: "string" },
+        location: { anyOf: [{ type: "string" }, { type: "null" }] },
+        employment_type: { anyOf: [{ type: "string" }, { type: "null" }], description: "e.g. Full-time, Part-time, Contract, Remote" },
+        department: { anyOf: [{ type: "string" }, { type: "null" }] },
+        experience_required: { anyOf: [{ type: "string" }, { type: "null" }], description: "e.g. 3-5 years" },
+        salary_range: { anyOf: [{ type: "string" }, { type: "null" }] },
+        responsibilities: {
+          type: "array",
+          items: { type: "string" }
+        },
+        required_skills: {
+          type: "array",
+          items: { type: "string" }
+        },
+        preferred_skills: {
+          type: "array",
+          items: { type: "string" }
+        },
+        education_requirement: { anyOf: [{ type: "string" }, { type: "null" }] },
+        benefits: {
+          type: "array",
+          items: { type: "string" }
+        },
+        application_deadline: { anyOf: [{ type: "string" }, { type: "null" }] }
+      },
+      required: ["job_title", "company_name"],
+      additionalProperties: false
     },
+    tags: ["job", "recruitment", "hr", "hiring", "role", "jd"],
+    outputConfig: {
+      useLocalQRDetection: false,
+      useVisionMode: false,
+      systemPrompt: "Extract job posting details. List each responsibility and skill as a separate item in the array.",
+      csvColumns: ["job_title", "company_name", "location", "employment_type", "department", "experience_required", "salary_range", "required_skills", "preferred_skills", "education_requirement"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  // ─── Academic / Research ────────────────────────────────────────────────────
+  {
+    id: "research-paper",
+    name: "Research Paper",
+    category: "academic",
+    description: "Extract title, authors, abstract, methodology, findings, and references from academic papers",
+    schema: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        authors: {
+          type: "array",
+          items: { type: "string" }
+        },
+        publication_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        journal_or_conference: { anyOf: [{ type: "string" }, { type: "null" }] },
+        doi: { anyOf: [{ type: "string" }, { type: "null" }] },
+        abstract: { anyOf: [{ type: "string" }, { type: "null" }] },
+        keywords: {
+          type: "array",
+          items: { type: "string" }
+        },
+        methodology: { anyOf: [{ type: "string" }, { type: "null" }] },
+        key_findings: {
+          type: "array",
+          items: { type: "string" }
+        },
+        datasets_used: {
+          type: "array",
+          items: { type: "string" }
+        },
+        conclusion: { anyOf: [{ type: "string" }, { type: "null" }] },
+        future_work: { anyOf: [{ type: "string" }, { type: "null" }] },
+        citation_count: { anyOf: [{ type: "number" }, { type: "null" }] }
+      },
+      required: ["title", "authors"],
+      additionalProperties: false
+    },
+    tags: ["research", "paper", "academic", "journal", "study"],
+    outputConfig: {
+      useLocalQRDetection: false,
+      useVisionMode: false,
+      systemPrompt: "Extract research paper metadata and content. For key_findings, list each finding as a separate concise statement. For abstract and conclusion, return verbatim text.",
+      csvColumns: ["title", "authors", "publication_date", "journal_or_conference", "doi", "abstract", "keywords", "methodology", "key_findings", "conclusion"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  // ─── Real Estate (generic) ──────────────────────────────────────────────────
+  {
+    id: "property-listing",
+    name: "Property Listing",
+    category: "real-estate",
+    description: "Extract property details, pricing, amenities, and contact information from property listings or brochures",
+    schema: {
+      type: "object",
+      properties: {
+        property_name: { type: "string" },
+        property_type: { type: "string", description: "e.g. Apartment, Villa, Office, Plot, Commercial" },
+        developer_or_seller: { anyOf: [{ type: "string" }, { type: "null" }] },
+        location: {
+          type: "object",
+          properties: {
+            address: { anyOf: [{ type: "string" }, { type: "null" }] },
+            city: { anyOf: [{ type: "string" }, { type: "null" }] },
+            state: { anyOf: [{ type: "string" }, { type: "null" }] },
+            landmark: { anyOf: [{ type: "string" }, { type: "null" }] }
+          },
+          additionalProperties: false
+        },
+        configurations: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              unit_type: { type: "string", description: "e.g. 2BHK, 3BHK, Studio" },
+              area_sqft: { anyOf: [{ type: "number" }, { type: "null" }] },
+              price: { anyOf: [{ type: "number" }, { type: "null" }] }
+            },
+            required: ["unit_type"],
+            additionalProperties: false
+          }
+        },
+        total_units: { anyOf: [{ type: "number" }, { type: "null" }] },
+        possession_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        amenities: {
+          type: "array",
+          items: { type: "string" }
+        },
+        registration_number: { anyOf: [{ type: "string" }, { type: "null" }], description: "Any regulatory or registration number" },
+        contact: {
+          type: "object",
+          properties: {
+            phone: { anyOf: [{ type: "string" }, { type: "null" }] },
+            email: { anyOf: [{ type: "string" }, { type: "null" }] },
+            website: { anyOf: [{ type: "string" }, { type: "null" }] }
+          },
+          additionalProperties: false
+        }
+      },
+      required: ["property_name", "property_type"],
+      additionalProperties: false
+    },
+    tags: ["real-estate", "property", "listing", "housing", "developer"],
+    outputConfig: {
+      useLocalQRDetection: true,
+      useVisionMode: true,
+      systemPrompt: "Extract property listing details. For price, return as a number without currency symbols or commas. List each amenity as a separate array item.",
+      csvColumns: ["property_name", "property_type", "developer_or_seller", "location", "configurations", "total_units", "possession_date", "amenities", "registration_number"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  // ─── E-Commerce / Product ───────────────────────────────────────────────────
+  {
+    id: "product-catalog",
+    name: "Product Catalog Entry",
+    category: "e-commerce",
+    description: "Extract product name, specifications, pricing, and availability from product sheets or catalogs",
+    schema: {
+      type: "object",
+      properties: {
+        product_name: { type: "string" },
+        brand: { anyOf: [{ type: "string" }, { type: "null" }] },
+        sku: { anyOf: [{ type: "string" }, { type: "null" }], description: "Stock-keeping unit or product code" },
+        category: { anyOf: [{ type: "string" }, { type: "null" }] },
+        description: { anyOf: [{ type: "string" }, { type: "null" }] },
+        specifications: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              attribute: { type: "string" },
+              value: { type: "string" }
+            },
+            required: ["attribute", "value"],
+            additionalProperties: false
+          }
+        },
+        price: { anyOf: [{ type: "number" }, { type: "null" }] },
+        currency: { anyOf: [{ type: "string" }, { type: "null" }] },
+        availability: { anyOf: [{ type: "string" }, { type: "null" }], description: "e.g. In Stock, Out of Stock, Made to Order" },
+        warranty: { anyOf: [{ type: "string" }, { type: "null" }] },
+        certifications: {
+          type: "array",
+          items: { type: "string" }
+        }
+      },
+      required: ["product_name"],
+      additionalProperties: false
+    },
+    tags: ["product", "catalog", "e-commerce", "sku", "specifications"],
+    outputConfig: {
+      useLocalQRDetection: true,
+      useVisionMode: true,
+      systemPrompt: "Extract product catalog data precisely. List each specification as a separate attribute-value pair. For price, return as a number without currency symbols.",
+      csvColumns: ["product_name", "brand", "sku", "category", "description", "specifications", "price", "currency", "availability", "warranty"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  // ─── News / Media ───────────────────────────────────────────────────────────
+  {
+    id: "news-article",
+    name: "News Article",
+    category: "media",
+    description: "Extract headline, author, publication date, summary, entities, and sentiment from news articles",
+    schema: {
+      type: "object",
+      properties: {
+        headline: { type: "string" },
+        author: { anyOf: [{ type: "string" }, { type: "null" }] },
+        publication: { anyOf: [{ type: "string" }, { type: "null" }] },
+        publication_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        category: { anyOf: [{ type: "string" }, { type: "null" }], description: "e.g. Business, Technology, Politics, Sports" },
+        summary: { type: "string", description: "2-3 sentence summary of the article" },
+        key_entities: {
+          type: "object",
+          properties: {
+            people: { type: "array", items: { type: "string" } },
+            organizations: { type: "array", items: { type: "string" } },
+            locations: { type: "array", items: { type: "string" } }
+          },
+          additionalProperties: false
+        },
+        key_facts: {
+          type: "array",
+          items: { type: "string" },
+          description: "Bullet-point facts from the article"
+        },
+        sentiment: { anyOf: [{ type: "string" }, { type: "null" }], description: "positive, negative, or neutral" },
+        tags: {
+          type: "array",
+          items: { type: "string" }
+        }
+      },
+      required: ["headline", "summary"],
+      additionalProperties: false
+    },
+    tags: ["news", "article", "media", "journalism", "nlp"],
+    outputConfig: {
+      useLocalQRDetection: false,
+      useVisionMode: false,
+      systemPrompt: "Extract article data. For sentiment, classify as 'positive', 'negative', or 'neutral' based on tone. For key_facts, list the most important factual statements.",
+      csvColumns: ["headline", "author", "publication", "publication_date", "category", "summary", "sentiment", "key_entities", "key_facts", "tags"],
+      csvArraySeparator: "\n"
+    }
+  },
+
+  // ─── Logistics ──────────────────────────────────────────────────────────────
+  {
+    id: "purchase-order",
+    name: "Purchase Order",
+    category: "logistics",
+    description: "Extract PO number, buyer/supplier details, ordered items, delivery terms, and totals from purchase orders",
+    schema: {
+      type: "object",
+      properties: {
+        po_number: { type: "string", description: "Purchase order number" },
+        po_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        buyer: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            address: { anyOf: [{ type: "string" }, { type: "null" }] },
+            contact: { anyOf: [{ type: "string" }, { type: "null" }] }
+          },
+          required: ["name"],
+          additionalProperties: false
+        },
+        supplier: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            address: { anyOf: [{ type: "string" }, { type: "null" }] }
+          },
+          required: ["name"],
+          additionalProperties: false
+        },
+        delivery_date: { anyOf: [{ type: "string" }, { type: "null" }] },
+        delivery_address: { anyOf: [{ type: "string" }, { type: "null" }] },
+        items: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              item_code: { anyOf: [{ type: "string" }, { type: "null" }] },
+              description: { type: "string" },
+              quantity: { type: "number" },
+              unit: { anyOf: [{ type: "string" }, { type: "null" }] },
+              unit_price: { anyOf: [{ type: "number" }, { type: "null" }] },
+              total: { anyOf: [{ type: "number" }, { type: "null" }] }
+            },
+            required: ["description", "quantity"],
+            additionalProperties: false
+          }
+        },
+        total_amount: { anyOf: [{ type: "number" }, { type: "null" }] },
+        currency: { anyOf: [{ type: "string" }, { type: "null" }] },
+        payment_terms: { anyOf: [{ type: "string" }, { type: "null" }] },
+        special_instructions: { anyOf: [{ type: "string" }, { type: "null" }] }
+      },
+      required: ["po_number", "buyer", "supplier", "items"],
+      additionalProperties: false
+    },
+    tags: ["purchase-order", "po", "procurement", "logistics", "supply-chain"],
+    outputConfig: {
+      useLocalQRDetection: true,
+      useVisionMode: true,
+      systemPrompt: "Extract purchase order data accurately. For amounts, return numbers without currency symbols or commas.",
+      csvColumns: ["po_number", "po_date", "buyer", "supplier", "delivery_date", "items", "total_amount", "currency", "payment_terms"],
+      csvArraySeparator: "\n"
+    }
   }
 ];
-
-export function getTemplatesByCategory(category: string): SchemaTemplate[] {
-  if (category === "all") return SCHEMA_TEMPLATES;
-  return SCHEMA_TEMPLATES.filter(t => t.category === category);
-}
-
-export function searchTemplates(query: string): SchemaTemplate[] {
-  const lowerQuery = query.toLowerCase();
-  return SCHEMA_TEMPLATES.filter(t => 
-    t.name.toLowerCase().includes(lowerQuery) ||
-    t.description.toLowerCase().includes(lowerQuery) ||
-    t.tags.some(tag => tag.toLowerCase().includes(lowerQuery))
-  );
-}

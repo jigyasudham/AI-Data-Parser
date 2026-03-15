@@ -1,4 +1,4 @@
-# LLM Data Extraction Tool — Complete Tech Stack Document
+# AI Data Parser — Complete Tech Stack Document
 
 ---
 

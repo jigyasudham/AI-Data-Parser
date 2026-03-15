@@ -1,4 +1,4 @@
-# LLM Schema Parser — User Guide
+# AI Data Parser — User Guide
 
 ## Overview
 

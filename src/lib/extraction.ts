@@ -48,19 +48,17 @@ interface ProcessDocumentsParams {
 interface DocumentInput {
   content: string;
   record_id: string;
-  reraNo: string;
-  displayName: string; // Computed: XID > Rera No > fallback
+  displayName: string; // Computed: record_id > fallback filename
   file?: File; // Store original file for bounding box extraction
   imagePages?: string[]; // Base64 encoded images of PDF pages for vision mode
   sourceDocument?: string; // Source document URL or filename
 }
 
 /**
- * Compute display name with priority: XID > Rera No > fallback
+ * Compute display name: use record_id if set, else fallback to filename
  */
-function computeDisplayName(record_id: string, reraNo: string, fallback: string): string {
+function computeDisplayName(record_id: string, fallback: string): string {
   if (record_id.trim()) return record_id.trim();
-  if (reraNo.trim()) return reraNo.trim();
   return fallback;
 }
 
@@ -97,7 +95,7 @@ export async function processDocuments({
 
       // Report loading progress
       onProgress?.(
-        { documentName: config.documentName, xidReraNo: displayName, record_id: "", reraNo: "", status: "SUCCESS", extractedData: {} },
+        { documentName: config.documentName, document_id: displayName, record_id: "", status: "SUCCESS", extractedData: {} },
         i, totalDocs,
         `[Loading] Document ${i + 1}/${totalDocs}: ${file.name}`,
         false,
@@ -110,7 +108,7 @@ export async function processDocuments({
         if (config.useVisionMode) {
           const imagePages = await extractPdfAsImages(file);
           const content = `[Vision Mode: ${imagePages.length} pages extracted as images]`;
-          doc = { content, record_id: "", reraNo: "", displayName, file, imagePages, sourceDocument };
+          doc = { content, record_id: "", displayName, file, imagePages, sourceDocument };
         } else {
           const content = await extractPdfText(file);
           const isScanned = await isScannedPdf(file, content);
@@ -119,18 +117,17 @@ export async function processDocuments({
             logger.info(`Scanned PDF detected: ${file.name} — switching to vision mode`);
             const imagePages = await extractPdfAsImages(file);
             const visionContent = `[Auto Vision Mode: ${imagePages.length} pages extracted as images (scanned PDF detected)]`;
-            doc = { content: visionContent, record_id: "", reraNo: "", displayName, file, imagePages, sourceDocument };
+            doc = { content: visionContent, record_id: "", displayName, file, imagePages, sourceDocument };
           } else {
-            doc = { content, record_id: "", reraNo: "", displayName, file, sourceDocument };
+            doc = { content, record_id: "", displayName, file, sourceDocument };
           }
         }
       } catch (error) {
         // Handle load error
         const result: ProcessingResult = {
           documentName: config.documentName,
-          xidReraNo: displayName,
+          document_id: displayName,
           record_id: "",
-          reraNo: "",
           status: "ERROR",
           extractedData: {},
           error: `Failed to load: ${(error as Error).message}`,
@@ -161,7 +158,7 @@ export async function processDocuments({
   } else {
     // CSV/Excel mode: Parse spreadsheet first (fast), then fetch and process one URL at a time
     onProgress?.(
-      { documentName: config.documentName, xidReraNo: "", record_id: "", reraNo: "", status: "SUCCESS", extractedData: {} },
+      { documentName: config.documentName, document_id: "", record_id: "", status: "SUCCESS", extractedData: {} },
       0, 0,
       `[Parsing] Reading spreadsheet file...`,
       false,
@@ -183,7 +180,7 @@ export async function processDocuments({
     logger.info(`Spreadsheet parsed: ${totalDocs} document links found`);
 
     onProgress?.(
-      { documentName: config.documentName, xidReraNo: "", record_id: "", reraNo: "", status: "SUCCESS", extractedData: {} },
+      { documentName: config.documentName, document_id: "", record_id: "", status: "SUCCESS", extractedData: {} },
       0, totalDocs,
       `[Parsed] Found ${totalDocs} document links`,
       false,
@@ -202,11 +199,11 @@ export async function processDocuments({
       
       const row = spreadsheetData[i];
       const sourceDocument = row.doc_link;
-      const rowDisplayName = computeDisplayName(row.record_id, row.rera_no, `Row_${i + 1}`);
+      const rowDisplayName = computeDisplayName(row.record_id, `Row_${i + 1}`);
 
       // Report fetching progress
       onProgress?.(
-        { documentName: config.documentName, xidReraNo: rowDisplayName, record_id: row.record_id, reraNo: row.rera_no, status: "SUCCESS", extractedData: {} },
+        { documentName: config.documentName, document_id: rowDisplayName, record_id: row.record_id,  status: "SUCCESS", extractedData: {} },
         i, totalDocs,
         `[Fetching] ${i + 1}/${totalDocs}: ${row.doc_link.substring(0, 50)}...`,
         false,
@@ -221,7 +218,7 @@ export async function processDocuments({
         if (config.useVisionMode) {
           const imagePages = await extractPdfAsImages(file);
           const visionContent = `[Vision Mode: ${imagePages.length} pages extracted as images]`;
-          doc = { content: visionContent, record_id: row.record_id, reraNo: row.rera_no, displayName: rowDisplayName, file, imagePages, sourceDocument };
+          doc = { content: visionContent, record_id: row.record_id, displayName: rowDisplayName, file, imagePages, sourceDocument };
         } else {
           const isScanned = await isScannedPdf(file, content);
 
@@ -229,9 +226,9 @@ export async function processDocuments({
             logger.info(`Scanned PDF detected from URL — switching to vision mode`, { url: row.doc_link });
             const imagePages = await extractPdfAsImages(file);
             const visionContent = `[Auto Vision Mode: ${imagePages.length} pages extracted as images (scanned PDF detected)]`;
-            doc = { content: visionContent, record_id: row.record_id, reraNo: row.rera_no, displayName: rowDisplayName, file, imagePages, sourceDocument };
+            doc = { content: visionContent, record_id: row.record_id, displayName: rowDisplayName, file, imagePages, sourceDocument };
           } else {
-            doc = { content, record_id: row.record_id, reraNo: row.rera_no, displayName: rowDisplayName, file, sourceDocument };
+            doc = { content, record_id: row.record_id, displayName: rowDisplayName, file, sourceDocument };
           }
         }
       } catch (error) {
@@ -242,9 +239,8 @@ export async function processDocuments({
           logger.warn(`CORS blocked — proxy also failed`, { url: row.doc_link, doc: rowDisplayName });
           const result: ProcessingResult = {
             documentName: config.documentName,
-            xidReraNo: rowDisplayName,
+            document_id: rowDisplayName,
             record_id: row.record_id,
-            reraNo: row.rera_no,
             status: "CORS_BLOCKED",
             extractedData: {},
             error: `CORS blocked - manual download required`,
@@ -258,9 +254,8 @@ export async function processDocuments({
           logger.error(`Failed to fetch PDF`, { url: row.doc_link, doc: rowDisplayName, error: (error as Error).message });
           const result: ProcessingResult = {
             documentName: config.documentName,
-            xidReraNo: rowDisplayName,
+            document_id: rowDisplayName,
             record_id: row.record_id,
-            reraNo: row.rera_no,
             status: "ERROR",
             extractedData: {},
             error: `Failed to fetch: ${errorMessage}`,
@@ -324,7 +319,7 @@ async function processSingleDocument(
   if (doc.file && config.useLocalQRDetection && hasQRInSchema) {
     try {
       onProgress?.(
-        { documentName: config.documentName, xidReraNo: doc.displayName, record_id: doc.record_id, reraNo: doc.reraNo, status: "SUCCESS", extractedData: {} },
+        { documentName: config.documentName, document_id: doc.displayName, record_id: doc.record_id,  status: "SUCCESS", extractedData: {} },
         docIndex, totalDocs,
         `[QR Detection] Scanning ${doc.displayName}...`,
         false,
@@ -334,7 +329,7 @@ async function processSingleDocument(
       qrDetections = await detectQRCodesInPdf(doc.file, 5, (page, total) => {
         const phaseProgress = Math.round((page / total) * 100);
         onProgress?.(
-          { documentName: config.documentName, xidReraNo: doc.displayName, record_id: doc.record_id, reraNo: doc.reraNo, status: "SUCCESS", extractedData: {} },
+          { documentName: config.documentName, document_id: doc.displayName, record_id: doc.record_id,  status: "SUCCESS", extractedData: {} },
           docIndex, totalDocs,
           `[QR Detection] Page ${page}/${total}`,
           false,
@@ -381,7 +376,7 @@ async function processSingleDocument(
     
     try {
       onProgress?.(
-        { documentName: config.documentName, xidReraNo: doc.displayName, record_id: doc.record_id, reraNo: doc.reraNo, status: "SUCCESS", extractedData: {} },
+        { documentName: config.documentName, document_id: doc.displayName, record_id: doc.record_id,  status: "SUCCESS", extractedData: {} },
         docIndex, totalDocs,
         `[LLM Extraction] Processing ${doc.displayName}...`,
         false,
@@ -490,7 +485,7 @@ async function processSingleDocument(
       if (allBoundingBoxes.length > 0) {
         try {
           onProgress?.(
-            { documentName: config.documentName, xidReraNo: doc.displayName, record_id: doc.record_id, reraNo: doc.reraNo, status: "SUCCESS", extractedData: {} },
+            { documentName: config.documentName, document_id: doc.displayName, record_id: doc.record_id,  status: "SUCCESS", extractedData: {} },
             docIndex, totalDocs,
             `[Image Extraction] Extracting ${allBoundingBoxes.length} images...`,
             false,
@@ -507,7 +502,7 @@ async function processSingleDocument(
           extractedImages = images;
           
           onProgress?.(
-            { documentName: config.documentName, xidReraNo: doc.displayName, record_id: doc.record_id, reraNo: doc.reraNo, status: "SUCCESS", extractedData: {} },
+            { documentName: config.documentName, document_id: doc.displayName, record_id: doc.record_id,  status: "SUCCESS", extractedData: {} },
             docIndex, totalDocs,
             `[Image Extraction] Complete`,
             false,
@@ -521,9 +516,8 @@ async function processSingleDocument(
     
     const result: ProcessingResult = {
       documentName: config.documentName,
-      xidReraNo: doc.displayName,
+      document_id: doc.displayName,
       record_id: doc.record_id,
-      reraNo: doc.reraNo,
       status: "SUCCESS",
       extractedData,
       extractedImages,
@@ -539,9 +533,8 @@ async function processSingleDocument(
   } else {
     const result: ProcessingResult = {
       documentName: config.documentName,
-      xidReraNo: doc.displayName,
+      document_id: doc.displayName,
       record_id: doc.record_id,
-      reraNo: doc.reraNo,
       status: "ERROR",
       extractedData: {},
       error: lastError?.message || "Unknown error",
@@ -791,18 +784,10 @@ async function parseCsv(file: File): Promise<SpreadsheetRow[]> {
         h.includes("doc_link") || h.includes("doclink") || h.includes("link") || h.includes("url") || h.includes("documents") || h.includes("doc")
       );
 
-      // Find separate XID and Rera No columns
-      const xidIdx = headers.findIndex((h) => h === "xid" || h.includes("xid") || h === "record_id" || h.includes("record_id"));
-      const reraIdx = headers.findIndex((h, idx) => {
-        if (idx === xidIdx) return false;
-        return h === "rera no" || h === "rerano" || h === "rera_no" || h.includes("rera no") || h.includes("rera_no") || h.includes("rera");
-      });
-
-      // Fallback: if neither XID nor Rera found, look for generic "id" column
-      const fallbackIdIdx = (xidIdx === -1 && reraIdx === -1)
-        ? headers.findIndex((h) => h === "id" || h.includes("_id"))
-        : -1;
-      const effectiveXidIdx = xidIdx !== -1 ? xidIdx : fallbackIdIdx;
+      // Find optional record identifier column (record_id, id, or any *_id)
+      const recordIdIdx = headers.findIndex((h) =>
+        h === "record_id" || h === "id" || h.includes("record_id") || h.includes("_id")
+      );
 
       if (docLinkIdx === -1) {
         reject(new Error("CSV must contain a document link column (doc_link, link, url, documents, doc)"));
@@ -813,8 +798,7 @@ async function parseCsv(file: File): Promise<SpreadsheetRow[]> {
         const values = parseCsvLine(line).map((v) => v.trim().replace(/^"|"$/g, ''));
         return {
           doc_link: values[docLinkIdx] || "",
-          record_id: effectiveXidIdx !== -1 ? (values[effectiveXidIdx] || "") : "",
-          rera_no: reraIdx !== -1 ? (values[reraIdx] || "") : "",
+          record_id: recordIdIdx !== -1 ? (values[recordIdIdx] || "") : "",
         };
       }).filter(row => row.doc_link); // Only require doc_link
 

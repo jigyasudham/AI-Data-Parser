@@ -1,4 +1,4 @@
-# LLM Schema Parser
+# AI Data Parser
 
 **Extract structured data from any PDF using LLMs and JSON schemas — with multi-provider support, vision mode, batch processing, and real-time cost tracking.**
 

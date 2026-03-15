@@ -1,6 +1,6 @@
 {
-  "name": "llm-processing-panel-v2",
-  "productName": "LLM Processing Panel V2",
+  "name": "ai-data-parser",
+  "productName": "AI Data Parser",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -20,8 +20,8 @@
     "electron:pack": "npm run build && node scripts/pack.cjs"
   },
   "build": {
-    "appId": "com.llm.dataextractor",
-    "productName": "LLM Data Extractor",
+    "appId": "com.ai.dataparser",
+    "productName": "AI Data Parser",
     "asar": false,
     "files": [
       "dist/**/*",

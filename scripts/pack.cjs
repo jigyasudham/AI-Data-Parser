@@ -55,10 +55,10 @@ copyDir(ELECTRON_SRC, DIST);
 
 // ─── 3. Rename electron.exe → app name ───────────────────────────────────────
 const exeSrc  = path.join(DIST, "electron.exe");
-const exeDest = path.join(DIST, "LLM Data Extractor.exe");
+const exeDest = path.join(DIST, "AI Data Parser.exe");
 if (fs.existsSync(exeSrc)) {
   fs.renameSync(exeSrc, exeDest);
-  log("Renamed electron.exe -> LLM Data Extractor.exe");
+  log("Renamed electron.exe -> AI Data Parser.exe");
 }
 
 // ─── 4. Create resources/app directory ───────────────────────────────────────
@@ -107,5 +107,5 @@ for (const pkg of fs.readdirSync(NODE_SRC)) {
   }
 }
 
-log("\nDone! Output: release/win-unpacked/LLM Data Extractor.exe");
+log("\nDone! Output: release/win-unpacked/AI Data Parser.exe");
 log("Run that exe to launch the app.");

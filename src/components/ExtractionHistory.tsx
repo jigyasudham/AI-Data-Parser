@@ -119,13 +119,12 @@ export function ExtractionHistory({ onLoadResults }: ExtractionHistoryProps) {
         .join("\n");
     };
 
-    const headers = ["Doc Name", "XID", "Rera No", "Source Document", "Status", ...Array.from(schemaKeys), "Extracted Images"];
+    const headers = ["Doc Name", "Document ID", "Source Document", "Status", ...Array.from(schemaKeys), "Extracted Images"];
 
     const rows = run.results.map((result) => {
       const row = [
         result.documentName,
-        result.record_id || "",
-        result.reraNo || "",
+        result.document_id || "",
         result.sourceDocument || "",
         result.status,
       ];
