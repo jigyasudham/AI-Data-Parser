@@ -683,3 +683,24 @@ export const SCHEMA_TEMPLATES: SchemaTemplate[] = [
     }
   }
 ];
+
+// ─── Utility functions ───────────────────────────────────────────────────────
+
+/** Return all templates, or filter by category if not "all" */
+export function getTemplatesByCategory(category: string): SchemaTemplate[] {
+  if (category === "all") return SCHEMA_TEMPLATES;
+  return SCHEMA_TEMPLATES.filter((t) => t.category === category);
+}
+
+/** Search templates by name, description, or tags */
+export function searchTemplates(query: string): SchemaTemplate[] {
+  const q = query.toLowerCase().trim();
+  if (!q) return SCHEMA_TEMPLATES;
+  return SCHEMA_TEMPLATES.filter(
+    (t) =>
+      t.name.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q) ||
+      t.tags.some((tag) => tag.toLowerCase().includes(q)) ||
+      t.category.toLowerCase().includes(q)
+  );
+}

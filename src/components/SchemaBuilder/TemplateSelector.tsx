@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, FileText, Building2, Scale, DollarSign, Sparkles } from "lucide-react";
+import { Search, FileText, Building2, Scale, DollarSign, Heart, Users, BookOpen, ShoppingCart, Newspaper, Truck } from "lucide-react";
 import { SCHEMA_TEMPLATES, SchemaTemplate, getTemplatesByCategory, searchTemplates } from "@/lib/schemaTemplates";
 
 interface TemplateSelectorProps {
@@ -12,11 +12,27 @@ interface TemplateSelectorProps {
 }
 
 const categoryIcons: Record<string, React.ReactNode> = {
-  'real-estate': <Building2 className="h-4 w-4" />
+  'finance':     <DollarSign className="h-4 w-4" />,
+  'legal':       <Scale className="h-4 w-4" />,
+  'healthcare':  <Heart className="h-4 w-4" />,
+  'hr':          <Users className="h-4 w-4" />,
+  'academic':    <BookOpen className="h-4 w-4" />,
+  'real-estate': <Building2 className="h-4 w-4" />,
+  'e-commerce':  <ShoppingCart className="h-4 w-4" />,
+  'media':       <Newspaper className="h-4 w-4" />,
+  'logistics':   <Truck className="h-4 w-4" />,
 };
 
 const categoryLabels: Record<string, string> = {
-  'real-estate': 'Real Estate'
+  'finance':     'Finance',
+  'legal':       'Legal',
+  'healthcare':  'Healthcare',
+  'hr':          'HR',
+  'academic':    'Academic',
+  'real-estate': 'Real Estate',
+  'e-commerce':  'E-Commerce',
+  'media':       'Media',
+  'logistics':   'Logistics',
 };
 
 export function TemplateSelector({ onSelect, onPreview }: TemplateSelectorProps) {
@@ -29,7 +45,7 @@ export function TemplateSelector({ onSelect, onPreview }: TemplateSelectorProps)
     onPreview?.(template?.schema || null);
   };
 
-  const filteredTemplates = searchQuery 
+  const filteredTemplates = searchQuery
     ? searchTemplates(searchQuery)
     : getTemplatesByCategory(selectedCategory);
 
@@ -52,7 +68,15 @@ export function TemplateSelector({ onSelect, onPreview }: TemplateSelectorProps)
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Templates</SelectItem>
+            <SelectItem value="finance">Finance</SelectItem>
+            <SelectItem value="legal">Legal</SelectItem>
+            <SelectItem value="healthcare">Healthcare</SelectItem>
+            <SelectItem value="hr">HR</SelectItem>
+            <SelectItem value="academic">Academic</SelectItem>
             <SelectItem value="real-estate">Real Estate</SelectItem>
+            <SelectItem value="e-commerce">E-Commerce</SelectItem>
+            <SelectItem value="media">Media</SelectItem>
+            <SelectItem value="logistics">Logistics</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -67,11 +91,11 @@ export function TemplateSelector({ onSelect, onPreview }: TemplateSelectorProps)
           >
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                {categoryIcons[template.category]}
+                {categoryIcons[template.category] ?? <FileText className="h-4 w-4" />}
                 <h4 className="font-medium text-sm">{template.name}</h4>
               </div>
               <Badge variant="secondary" className="text-xs">
-                {categoryLabels[template.category]}
+                {categoryLabels[template.category] ?? template.category}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
