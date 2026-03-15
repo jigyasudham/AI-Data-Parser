@@ -1,122 +1,243 @@
-# LLM Data Extraction Tool
+# LLM Schema Parser
 
-## Project Description
+**Extract structured data from any PDF using LLMs and JSON schemas — with multi-provider support, vision mode, batch processing, and real-time cost tracking.**
 
-A powerful client-side tool for extracting structured data from PDF documents using AI language models. Supports multiple LLM providers (OpenAI, Google Gemini, Landing AI) with customizable JSON schemas, vision mode for scanned documents, and batch processing capabilities.
+---
+
+## What problem does this solve?
+
+Unstructured PDFs are everywhere — contracts, regulatory filings, invoices, property documents, reports. Turning them into structured, queryable data traditionally requires manual effort or brittle rule-based parsers.
+
+This tool lets you define *exactly what you want to extract* as a JSON schema, point it at any PDF (or a batch of hundreds via a spreadsheet), and get back a clean CSV — powered by whichever LLM you choose. It handles scanned documents, multi-page PDFs, image extraction from bounding boxes, QR codes, and rate limiting automatically.
+
+Runs entirely in the browser — no data leaves your machine except to your chosen AI provider.
+
+---
+
+## Tech Stack
+
+- **React 18 + TypeScript** — UI and core logic
+- **Vite** — build tooling and dev server
+- **Express.js** — local proxy server for Anthropic (CORS workaround) and remote PDF fetching
+- **PDF.js** — client-side PDF rendering and text extraction
+- **jsQR** — local QR code detection (no external API calls)
+- **shadcn/ui + Tailwind CSS** — component library and styling
+- **Recharts** — cost analytics visualizations
+- **JSZip** — ZIP bundling for extracted images
+- **Electron** — optional desktop app packaging
+- **Winston** — structured logging (client + server)
+
+**LLM Providers:**
+
+| Provider | Models |
+|----------|--------|
+| Google Gemini | 2.5 Flash, 2.5 Pro, 3 Pro Preview |
+| OpenAI | GPT-4o, GPT-4.1, GPT-5 family |
+| Anthropic Claude | Opus 4.6, Sonnet 4.5, Haiku 4.5 |
+
+---
+
+## How it works
+
+```
++------------------------------------------------------------+
+|                      Browser (React)                        |
+|                                                             |
+|  +--------------+  +---------------+  +----------------+  |
+|  |Schema Builder|  |  PDF Input    |  | Cost Dashboard |  |
+|  |(visual/JSON/ |  | (upload or   |  | (localStorage) |  |
+|  | Python dict) |  |  spreadsheet) |  |                |  |
+|  +------+-------+  +------+--------+  +----------------+  |
+|         +---------------------+                            |
+|                               v                            |
+|               +-------------------------------+            |
+|               |      Extraction Engine        |            |
+|               |  1. Extract PDF text          |            |
+|               |     or render as images       | vision     |
+|               |  2. QR detection (jsQR local) |            |
+|               |  3. Call LLM with JSON schema |            |
+|               |  4. Parse structured JSON     |            |
+|               |  5. Crop bounding-box images  | Canvas API |
+|               |  6. Export CSV + ZIP          |            |
+|               +---------------+---------------+            |
++-------------------------------+-----------------------------+
+                                |
+               +----------------+--------------+
+               |     Express Proxy             |  :3000
+               |  POST /api/anthropic          |  CORS fix
+               |  POST /api/fetch-pdf          |  PDF URLs
+               +----------------+--------------+
+                                |
+               +----------------+--------------+
+               |      LLM Provider             |
+               |  Gemini / OpenAI / Anthropic  |
+               +-------------------------------+
+```
+
+**Key design decisions:**
+- **Client-side first** — API keys are never stored or forwarded; the Express server is a pure CORS proxy
+- **Schema-driven** — extraction structure is fully user-defined JSON Schema (also accepts Python dict syntax)
+- **Resilient batching** — pause/resume, per-request retries with exponential backoff, multi-key rotation
+- **Auto vision mode** — detects scanned PDFs by text density heuristics and switches to image-based extraction automatically
+
+---
 
 ## Features
 
-- **Multiple LLM Providers**: OpenAI, Google Gemini, and Landing AI support
-- **Vision Mode**: Automatic detection and processing of scanned PDFs
-- **Batch Processing**: Process multiple documents from file uploads or CSV/Excel files
-- **Custom Schemas**: Define your own JSON schemas or generate them with AI
-- **QR Code Detection**: Local QR code detection without API calls
-- **Image Extraction**: Extract images from bounding boxes in PDFs
-- **Cost Estimation**: Real-time cost tracking for API usage
-- **Rate Limiting**: Configure API rate limits to avoid quota issues
-- **Multiple API Keys**: Support for multiple API keys with automatic failover
-- **Export Options**: Export results as CSV or JSON
+| Feature | Details |
+|---------|---------|
+| Multi-provider LLM | Gemini, OpenAI, Anthropic — switch mid-session |
+| Batch processing | Upload 100s of PDFs or pass a spreadsheet of URLs |
+| Vision mode | Renders PDF pages as images for scanned/image-based documents |
+| Schema builder | Visual drag-drop editor + JSON/Python dict import + AI generator |
+| Image extraction | Crops image regions using bounding box coordinates from LLM output |
+| QR detection | Scans for QR codes locally via jsQR — no API call needed |
+| Model comparison | Run the same document through up to 4 models simultaneously |
+| Cost dashboard | Real-time token usage, cost per model/provider, budget limits |
+| Rate limiting | RPM cap, delay, exponential backoff, multi-key rotation |
+| State persistence | Auto-saves session to localStorage; survives tab switches and refreshes |
+| Export | CSV of all results + ZIP of extracted images |
 
-## Technologies Used
+---
 
-- **Vite** - Fast build tool and dev server
-- **TypeScript** - Type-safe JavaScript
-- **React** - UI framework
-- **shadcn-ui** - Component library
-- **Tailwind CSS** - Utility-first CSS framework
-- **PDF.js** - PDF parsing and rendering
-- **jsQR** - QR code detection
-
-## Installation
+## Setup
 
 ### Prerequisites
+- Node.js v18+ (or Bun)
+- API key from at least one LLM provider
 
-- Node.js (v18 or higher)
-- npm or bun
+### Installation
 
-### Setup
+```bash
+git clone https://github.com/jigyasudham/AI-Data-Parser.git
+cd AI-Data-Parser
 
-```sh
-# Clone the repository
-git clone <YOUR_GIT_URL>
+cp .env.example .env    # only PORT is needed — API keys go in the UI
 
-# Navigate to the project directory
-cd <repo-dir> or cd $(basename <YOUR_GIT_URL> .git)
-
-# Install dependencies
 npm install
-# or
-bun install
-
-# Start the development server
 npm run dev
-# or
-bun run dev
 ```
+
+Open [http://localhost:5173](http://localhost:5173). The Express proxy starts automatically on port 3000.
+
+### Build for production
+
+```bash
+npm run build     # outputs to dist/
+npm run preview   # serve locally
+```
+
+### Desktop app (Electron)
+
+```bash
+npm run electron          # run as desktop app
+npm run build:electron    # package as installable binary
+```
+
+---
 
 ## Usage
 
-1. **Select Input Mode**: Choose between file upload or CSV/Excel mode
-2. **Configure Provider**: Select your LLM provider and enter API key(s)
-3. **Define Schema**: Create or import a JSON schema for data extraction
-4. **Upload Documents**: Add PDF files or a spreadsheet with document URLs
-5. **Start Extraction**: Click "Start Extraction" to begin processing
-6. **Export Results**: Download results as CSV or JSON
+1. **Select input mode** — direct PDF upload, or a spreadsheet (CSV/XLS/XLSX) with a `doc_link` column
+2. **Configure LLM** — choose provider + model, paste your API key(s)
+3. **Define schema** — use the visual builder, paste JSON, paste Python dict, or auto-generate with AI
+4. **Optional settings** — enable Vision Mode (scanned docs), QR detection, image extraction, rate limits
+5. **Start extraction** — progress tracked live; pause/resume anytime
+6. **Export** — download CSV of all results, or ZIP of extracted images
 
-## Configuration
+### Example schema
 
-### API Keys
+```json
+{
+  "type": "object",
+  "properties": {
+    "parties": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "All parties named in the agreement"
+    },
+    "effective_date": { "type": "string" },
+    "total_value":    { "type": "number" },
+    "clauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title":   { "type": "string" },
+          "summary": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+```
 
-You need to provide your own API keys for the LLM providers:
+Python dict syntax is also accepted — `True`/`False`/`None`, single quotes, and trailing commas are handled automatically.
 
-- **OpenAI**: Get from https://platform.openai.com/api-keys
-- **Google Gemini**: Get from https://aistudio.google.com/app/apikey
-- **Landing AI**: Get from https://landing.ai/
+### Spreadsheet input format
 
-### Rate Limiting
+| `doc_link` | `record_id` *(optional)* | `rera_no` *(optional)* |
+|------------|--------------------------|------------------------|
+| `https://example.com/doc1.pdf` | `DOC-001` | `REG-2024-001` |
 
-Configure rate limits in the UI to prevent hitting API quotas:
-- Enable/disable rate limiting
-- Set requests per minute
-- Configure delay between requests
-- Set max retries and retry delays
+---
 
 ## Project Structure
 
 ```
 src/
-├── components/          # React components
-│   ├── ExtractionPanel.tsx
-│   ├── SchemaBuilder/
-│   └── ui/             # shadcn-ui components
-├── lib/                # Core logic
-│   ├── extraction.ts   # Main extraction engine
-│   ├── rateLimiter.ts  # Rate limiting
-│   ├── pdfToImages.ts  # PDF processing
-│   ├── qrDetector.ts   # QR code detection
-│   └── modelPricing.ts # Cost calculation
-└── hooks/              # React hooks
-    └── useCostTracker.ts
++-- components/
+|   +-- ExtractionPanel.tsx      # Main UI: provider, schema, input, progress, export
+|   +-- SchemaBuilder/           # Visual schema editor + AI generator + import
+|   +-- CostAnalytics.tsx        # Usage + cost charts
+|   +-- ui/                      # shadcn/ui component library (57 components)
++-- lib/
+|   +-- extraction.ts            # Core engine: PDF -> LLM -> structured JSON -> CSV
+|   +-- rateLimiter.ts           # RPM cap, backoff, multi-key rotation
+|   +-- pdfToImages.ts           # PDF page -> base64 image (vision mode)
+|   +-- qrDetector.ts            # Local QR scanning via jsQR
+|   +-- boundingBoxExtractor.ts  # Crop images from LLM-returned bounding box coords
+|   +-- schemaTemplates.ts       # Built-in schema templates (real estate, invoices, etc.)
+|   +-- pythonToJson.ts          # Python dict -> valid JSON converter
+|   +-- schemaCleaner.ts         # Schema validation + provider normalization
+|   +-- modelPricing.ts          # Token pricing + cost estimation per model
++-- hooks/
+|   +-- useCostTracker.ts        # Cost tracking hook (localStorage-backed)
++-- pages/
+    +-- Index.tsx                 # App shell + view routing
+    +-- CostDashboard.tsx         # Cost analytics page
+    +-- AIComparison.tsx          # Side-by-side multi-model comparison
 ```
 
-## Building for Production
+---
 
-```sh
-npm run build
-# or
-bun run build
-```
+## What I built / key engineering decisions
 
-The built files will be in the `dist/` directory.
+- **Provider-agnostic LLM abstraction** — Gemini, OpenAI, and Anthropic each have different JSON Schema constraints (generationConfig, strict mode, tool-use). A normalization layer handles these transparently so the user defines one schema.
 
-## Privacy & Security
+- **Python-dict-to-JSON converter** — Built from scratch to let users paste schemas directly from Python codebases without reformatting. Handles `True`/`False`/`None`, single quotes, trailing commas, inline comments, and variable assignments.
 
-- **Client-side only**: All processing happens in your browser
-- **No backend server**: Direct API calls to LLM providers
-- **Your API keys**: You control and provide your own API keys
-- **Local QR detection**: QR codes detected locally without external calls
-- **No data storage**: No data is stored on external servers
+- **Scanned PDF auto-detection** — Text density and character ratio heuristics decide whether a PDF is text-selectable or image-based, and automatically enable vision mode.
+
+- **Bounding box image extraction** — LLM returns normalized coordinates; the tool renders the PDF page at 2x scale using Canvas API and crops the region. Supports both LTRB and XYWH coordinate formats.
+
+- **Multi-key rate limiter** — Configurable RPM cap with exponential backoff, per-key tracking, and AbortSignal support for clean cancellation. Rotates across API keys automatically for higher throughput.
+
+- **Session persistence layer** — Uses both `localStorage` (cross-tab, 24h TTL) and `sessionStorage` (tab-local recovery) so extraction state survives refreshes, tab switches, and accidental closes.
+
+- **CORS proxy design** — Anthropic does not allow direct browser calls to its API. A minimal Express server forwards the request without storing the API key, keeping the security model clean.
+
+---
+
+## Security & Privacy
+
+- API keys are entered in the UI and used only for that session — never persisted or sent to this server
+- All PDF processing happens client-side (PDF.js runs in the browser)
+- The Express server only proxies Anthropic requests and PDF URLs — it reads no document content
+- No analytics, no tracking, no external calls except to your chosen LLM provider
+
+---
 
 ## License
 
-MIT License
+MIT

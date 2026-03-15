@@ -4,7 +4,7 @@
 
 ## 1. What This Tool Does (Plain English)
 
-This is a **web-based tool that reads documents (PDFs, images, spreadsheets) and extracts structured data from them using AI**. Think of it as: you give it 500 property brochures, tell it what information you want (RERA number, amenities, pricing, photos), and it gives you back a clean spreadsheet + organized images — all automatically.
+This is a **web-based tool that reads documents (PDFs, images, spreadsheets) and extracts structured data from them using AI**. Think of it as: you give it 500 contracts or reports, tell it what information you want (dates, parties, clauses, images), and it gives you back a clean spreadsheet + organized images — all automatically.
 
 **Key capabilities:**
 - Upload a single PDF or a spreadsheet with 1000+ document links

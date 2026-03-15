@@ -101,7 +101,7 @@ export interface ExtractionConfig {
 export interface ProcessingResult {
   documentName: string;
   xidReraNo: string; // Display name (computed: XID > Rera No > Row_N)
-  xid: string;
+  record_id: string;
   reraNo: string;
   status: "SUCCESS" | "ERROR" | "CORS_BLOCKED";
   extractedData: Record<string, any>;
@@ -692,7 +692,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
 
     const jsonData = results.map(result => ({
       documentName: result.documentName,
-      xid: result.xid || "",
+      record_id: result.record_id || "",
       reraNo: result.reraNo || "",
       xidReraNo: result.xidReraNo,
       status: result.status,
@@ -819,7 +819,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
     const rows = results.map((result) => {
       const row = [
         result.documentName,
-        result.xid || "",
+        result.record_id || "",
         result.reraNo || "",
         result.sourceDocument || "",
         result.status,
@@ -1527,7 +1527,7 @@ const ExtractionPanel = ({ onNavigate }: ExtractionPanelProps) => {
                         <p className="mb-2 text-sm text-foreground">
                           <span className="font-semibold">Click to upload</span> or drag and drop
                         </p>
-                        <p className="text-xs text-muted-foreground">CSV, XLS, or XLSX file with link column (and optional xid, rera_no columns)</p>
+                        <p className="text-xs text-muted-foreground">CSV, XLS, or XLSX file with link column (and optional record_id, rera_no columns)</p>
                       </div>
                       <Input
                         id="csvUpload"

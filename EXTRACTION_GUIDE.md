@@ -1,179 +1,219 @@
-# LLM Data Extraction Panel - User Guide
+# LLM Schema Parser — User Guide
 
 ## Overview
 
-This panel extracts structured data from documents (PDFs or links) using LLM APIs with customizable JSON schemas. All processing happens client-side with direct API calls - no data is stored on any server.
+This tool extracts structured data from PDF documents using LLM APIs and user-defined JSON schemas.
+All processing is **client-side** — API calls go directly from your browser to the provider. No documents or extracted data are sent to any intermediate server.
 
-## Getting Started
+---
 
-### 1. LLM Configuration
+## 1. LLM Configuration
 
 **Provider Selection:**
-- **Gemini (Google)**: Requires API key and model name (e.g., `gemini-2.5-flash-preview-09-2025`)
-- **OpenAI**: Requires API key and model name (e.g., `gpt-4o`, `gpt-4o-mini`)
-- **Landing AI**: Requires API key only (model is handled by platform)
+- **Gemini (Google)** — API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
+- **OpenAI** — API key from [OpenAI Platform](https://platform.openai.com/api-keys)
+- **Anthropic (Claude)** — API key from [Anthropic Console](https://console.anthropic.com)
 
-**Document Name**: A label for this batch (e.g., "Lease Agreement") - appears in the first column of your CSV output.
+**Multiple API Keys:** Paste multiple keys (one per line) to enable automatic key rotation and higher throughput.
 
-### 2. Extraction Schema
+**Document Name:** A label for this batch (e.g., `Invoice Q1 2025`). Appears as the first column in your CSV output.
 
-**Schema (Required)**: Define the structure of data to extract. The LLM will return data matching this exact structure. Supports both JSON and Python dictionary formats.
+---
 
-Example schema for property documents (JSON format):
+## 2. Extraction Schema
+
+Define what you want to extract as a JSON Schema. The LLM will return JSON matching your structure exactly.
+
+Both **JSON** and **Python dictionary** formats are accepted.
+
+### JSON example
+
 ```json
 {
   "type": "object",
   "properties": {
-    "amenities": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "manageSpecifications": {
+    "invoice_number": { "type": "string" },
+    "issue_date":     { "type": "string" },
+    "total_amount":   { "type": "number" },
+    "line_items": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "category": { "type": "string" },
-          "details": { "type": "string" }
+          "description": { "type": "string" },
+          "quantity":    { "type": "number" },
+          "unit_price":  { "type": "number" }
         }
       }
-    },
-    "totalUnits": {
-      "type": "number"
     }
   }
 }
 ```
 
-**Python Dictionary Format** (also supported):
+### Python dict example
+
 ```python
 {
     'type': 'object',
     'properties': {
-        'amenities': {
-            'type': 'array',
-            'items': {
-                'type': 'string'
-            }
-        },
-        'manageSpecifications': {
+        'invoice_number': {'type': 'string'},
+        'total_amount':   {'type': 'number'},
+        'line_items': {
             'type': 'array',
             'items': {
                 'type': 'object',
                 'properties': {
-                    'specificationName': {'type': 'string'},
-                    'specificationValues': {
-                        'type': 'array',
-                        'items': {'type': 'string'}
-                    }
+                    'description': {'type': 'string'},
+                    'unit_price':  {'type': 'number'},
                 },
-                'required': ['specificationName', 'specificationValues'],
+                'required': ['description', 'unit_price'],
             }
         }
     },
-    'required': ['manageSpecifications']
+    'required': ['invoice_number', 'total_amount']
 }
 ```
 
-**Python Dict Features:**
-- Use `True`, `False`, `None` instead of JSON's `true`, `false`, `null`
-- Single quotes `'` work in addition to double quotes `"`
-- Trailing commas are automatically handled
+Python dict features handled automatically:
+- `True`, `False`, `None` converted to JSON equivalents
+- Single quotes accepted
+- Trailing commas stripped
+- Inline comments removed
 
-**System Prompt (Optional)**: Additional instructions for the LLM.
+### System Prompt (optional)
 
-Example: "Act as a real estate analyst. Extract key property information with precision. Focus on amenities, specifications, and unit counts."
+Additional instructions for the LLM. Example:
+```
+Extract all monetary values in USD. If a field is not present in the document, return null.
+```
 
-### 3. Document Input
+---
 
-**Option A: PDF Upload**
-- Upload multiple PDF files
-- XID/RERA number is automatically extracted from filename (without .pdf extension)
-- Example: `RERA-90123.pdf` → XID/RERA No. = `RERA-90123`
+## 3. Document Input
 
-**Option B: CSV Links**
-- Upload a CSV file with document links
-- **Required columns:**
-  - `doc_link`: URL to the document
-  - `xid_rera_no`: Unique identifier for the document
+### Option A — PDF Upload
+
+- Upload one or more PDF files directly
+- The filename (without `.pdf`) is used as the document identifier in output
+- Scanned PDFs are auto-detected and switched to Vision Mode
+
+### Option B — Spreadsheet with Links
+
+Upload a CSV, XLS, or XLSX file. The tool fetches each PDF URL and processes it.
+
+**Required column:**
+
+| Column | Description |
+|--------|-------------|
+| `doc_link` | URL pointing to the PDF |
+
+**Optional columns:**
+
+| Column | Description |
+|--------|-------------|
+| `record_id` | Unique identifier for the document (shown in output) |
+| `rera_no` | Secondary identifier (regulatory number or any label) |
 
 Example CSV:
 ```csv
-doc_link,xid_rera_no
-https://example.com/doc1.pdf,RERA-90123
-https://example.com/doc2.pdf,RERA-90124
+doc_link,record_id,rera_no
+https://example.com/contracts/001.pdf,DOC-001,REG-2024-001
+https://example.com/contracts/002.pdf,DOC-002,REG-2024-002
 ```
 
-## Processing
+---
 
-1. Click **"Start Extraction"** to begin processing
-2. The panel will:
-   - Validate all required fields
-   - Loop through each document
-   - Call the LLM API with your schema
-   - Parse the structured JSON response
-   - Display processing status
+## 4. Output CSV Format
 
-## Output CSV Format
+| Column | Description |
+|--------|-------------|
+| **Doc Name** | The document label you specified |
+| **ID / RERA No.** | Identifier from filename or spreadsheet |
+| **Status** | `SUCCESS`, `ERROR`, or `CORS_BLOCKED` |
+| *(schema fields)* | One column per top-level property in your schema |
 
-The generated CSV includes:
+Arrays are rendered as newline-separated strings for readability in Excel/Sheets.
 
-**Fixed Columns:**
-1. **Doc Name**: The document name you specified
-2. **XID/RERA No.**: Unique identifier from filename or CSV
-3. **Status**: `SUCCESS` or `ERROR`
+---
 
-**Dynamic Columns:**
-- One column for each top-level property in your JSON schema
-- Arrays are formatted as newline-separated strings for readability
+## 5. Vision Mode
 
-Example output:
-```csv
-Doc Name,XID/RERA No.,Status,amenities,manageSpecifications,totalUnits
-Lease Agreement,RERA-90123,SUCCESS,"Swimming Pool
-Gymnasium
-Play Area","Flooring: Premium vitrified tiles; Anti-skid ceramic tiles
-Plumbing: Branded CP fittings; Concealed system",150
-```
+Enable to process **scanned or image-based PDFs** (not text-selectable).
 
-## Data Security
+- Each page is rendered as an image and sent to the LLM
+- Auto-enabled when a scanned PDF is detected
+- Requires a multimodal model (Gemini Flash, GPT-4o, Claude Opus/Sonnet)
 
-- **All processing happens locally in your browser**
-- API calls go directly from your browser to the LLM provider
-- No data is stored on any server
-- Your API keys are only used for the current session
+---
+
+## 6. Image Extraction (Bounding Boxes)
+
+If your schema includes bounding box coordinates, the tool will automatically crop and export those image regions.
+
+Supported formats in LLM output:
+- `{ boundingBoxLTRB: [L, T, R, B], pageNumber: N }` — normalized 0-1 coordinates
+- `{ bounding_box: { x, y, width, height }, page_number: N }` — XYWH format
+
+Extracted images are downloadable as a ZIP file.
+
+---
+
+## 7. QR Code Detection
+
+Enable **QR Detection** to scan for QR codes in PDFs before LLM extraction.
+
+- Runs locally using [jsQR](https://github.com/cozmo/jsQR) — no API call
+- Scans the first 5 pages by default
+- Returns bounding box coordinates for each detected QR code
+
+---
+
+## 8. Rate Limiting
+
+Configure to avoid hitting API quotas:
+
+| Setting | Description |
+|---------|-------------|
+| Requests per minute | Hard cap on LLM API calls |
+| Delay between requests | Fixed pause between documents |
+| Max retries | How many times to retry a failed call |
+| Retry delay | Initial backoff (doubles on each retry) |
+
+---
+
+## 9. Cost Tracking
+
+The **Cost Dashboard** shows:
+- Estimated and actual token usage per run
+- Per-model and per-provider cost breakdown
+- Daily / monthly totals
+
+All cost data is stored in `localStorage` — no external calls.
+
+---
+
+## 10. Model Comparison
+
+The **AI Comparison** tab lets you run the same document through up to 4 models simultaneously and compare results side-by-side — useful for choosing the best model for your document type.
+
+---
 
 ## Troubleshooting
 
-**Validation Errors:**
-- Ensure API key is provided
-- For Gemini/OpenAI, model name is required
-- Schema must be valid (supports both JSON and Python dict syntax)
-- At least one document must be provided
+| Problem | Fix |
+|---------|-----|
+| "API key invalid" | Verify the key matches the selected provider |
+| "Model not found" | Check the exact model ID in the provider docs |
+| Scanned PDF returns empty | Enable Vision Mode |
+| Spreadsheet: "No links found" | Ensure the sheet has a `doc_link` column |
+| CORS blocked | Happens on some PDFs — the built-in Express proxy handles this automatically when running locally |
+| JSON parse error in schema | Use the Schema Builder or paste in the JSON validator |
 
-**Processing Errors:**
-- Check your API key is valid and has credits
-- Verify the model name is correct
-- Ensure JSON Schema is properly formatted
-- For CSV mode, verify column names are correct
+---
 
-**CSV Output Issues:**
-- If arrays look incorrect, check your JSON Schema structure
-- Newlines in cells are intentional for readability
-- Open CSV in Excel/Sheets for proper formatting
+## Security & Privacy
 
-## API Key Security
-
-- Never share your API keys
-- API keys are only stored in browser memory during your session
-- Clear your browser data to remove all session information
-- Consider using API keys with usage limits for testing
-
-## Cost Considerations
-
-- Each document requires one LLM API call
-- Cost depends on your provider's pricing
-- Monitor your API usage through your provider's dashboard
-- Consider using smaller/cheaper models for testing
+- API keys are entered in the UI — they are never stored server-side or in cookies
+- PDF content is sent only to your selected LLM provider
+- All other processing (PDF rendering, QR detection, image cropping) happens in your browser
+- Clearing browser data removes all session information

@@ -124,7 +124,7 @@ export function ExtractionHistory({ onLoadResults }: ExtractionHistoryProps) {
     const rows = run.results.map((result) => {
       const row = [
         result.documentName,
-        result.xid || "",
+        result.record_id || "",
         result.reraNo || "",
         result.sourceDocument || "",
         result.status,

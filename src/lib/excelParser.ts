@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 
 export interface SpreadsheetRow {
   doc_link: string;
-  xid: string;
+  record_id: string;
   rera_no: string;
 }
 
@@ -68,13 +68,13 @@ export async function parseExcelFile(file: File): Promise<SpreadsheetRow[]> {
           if (!row || row.length === 0) continue;
 
           const docLink = String(row[docLinkIdx] || '').trim();
-          const xid = effectiveXidIdx !== -1 ? String(row[effectiveXidIdx] || '').trim() : '';
+          const record_id = effectiveXidIdx !== -1 ? String(row[effectiveXidIdx] || '').trim() : '';
           const reraNo = reraIdx !== -1 ? String(row[reraIdx] || '').trim() : '';
 
           if (docLink) {
             results.push({
               doc_link: docLink,
-              xid: xid,
+              record_id: record_id,
               rera_no: reraNo,
             });
           }
